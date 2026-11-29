@@ -1,7 +1,7 @@
 'use strict';
 
 window.onerror = function(message, source, lineno, colno, error) {
-  console.error('Глобальная ошибка JS:', message, '\nФайл:', source, '\nСтрока:', lineno, '\nОшибка:', error);
+  console.error('Глобальная ошибка JS:', message, '\nФайл:', source, '\nСтрока:', lineno, '\nСтолбец:', colno, '\nОшибка:', error);
 
   var n = document.createElement('div');
   n.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);' +
@@ -2263,6 +2263,9 @@ function drawSnake() {
   var baseRgb = (isRainbow || isFlame || isDiamond) ? null : hexToRgb(S.snakeColor);
   var tNow = now() / 300;
   var ghostActive = S.ghost > 0;
+  var turboActive = S.turboUntil > now();
+  var turboPulse = S.reducedMotion ? 0 : Math.sin(now() / 70);
+  var turboGlow = 16 + (turboPulse + 1) * 6;
 
   if (ghostActive) {
     ctx.globalAlpha = 0.55 + Math.sin(now() / 120) * 0.15;
@@ -2315,6 +2318,11 @@ function drawSnake() {
     if (S.fever > 0 && !isFlame && !isDiamond) {
       ctx.shadowColor = '#ffd700';
       ctx.shadowBlur = 15;
+    }
+
+    if (turboActive) {
+      ctx.shadowColor = isHead ? '#fff08a' : '#ff8a3d';
+      ctx.shadowBlur = isHead ? turboGlow + 8 : turboGlow;
     }
 
     ctx.fillStyle = 'rgb(' + Math.round(br * (1 - t * 0.5)) + ',' + Math.round(bg * (1 - t * 0.5)) + ',' + Math.round(bb * (1 - t * 0.5)) + ')';
@@ -2994,7 +3002,7 @@ function runCountdown() {
     if (!list || list.querySelector('.turbo-help')) return;
     var item = document.createElement('li');
     item.className = 'turbo-help';
-    item.innerHTML = '<b>Турбо</b> - клавиша Shift, двойной тап или кнопка ⚡; действует 2,4 сек.';
+    item.innerHTML = '<b>Турбо</b> — клавиша Shift, двойной тап или кнопка ⚡; действует 2,4 сек.';
     list.appendChild(item);
   }
 
@@ -3082,7 +3090,7 @@ function runCountdown() {
     if (!list || list.querySelector('.fullscreen-help')) return;
     var item = document.createElement('li');
     item.className = 'fullscreen-help';
-    item.innerHTML = '<b>F</b> - включить или выключить полноэкранный режим на компьютере';
+    item.innerHTML = '<b>F</b> — включить или выключить полноэкранный режим на компьютере';
     list.appendChild(item);
   }
 
@@ -3178,7 +3186,7 @@ function runCountdown() {
     if (!list || list.querySelector('.shortcuts-help')) return;
     var item = document.createElement('li');
     item.className = 'shortcuts-help';
-    item.innerHTML = '<b>P</b> - пауза, <b>R</b> - быстрый рестарт на компьютере';
+    item.innerHTML = '<b>P</b> — пауза, <b>R</b> — быстрый рестарт на компьютере.';
     list.appendChild(item);
   }
 
@@ -3420,7 +3428,7 @@ function runCountdown() {
   if (list && !list.querySelector('.gamepad-help')) {
     var item = document.createElement('li');
     item.className = 'gamepad-help';
-    item.innerHTML = '<b>Геймпад</b> - крестовина или левый стик: движение, Start: пауза, A: турбо';
+    item.innerHTML = '<b>Геймпад</b> — крестовина или левый стик: движение, Start: пауза, A: турбо';
     list.appendChild(item);
   }
 
@@ -3489,6 +3497,70 @@ function runCountdown() {
           }
           try { storeSet('snake-pro-last-play-time', String(Date.now())); } catch(e) {}
       });
+})();
+
+(function addWakeLock() {
+  var wakeLock = null;
+
+  function requestWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    if (wakeLock !== null) return;
+    if (!S.isRunning || S.isPaused) return;
+
+    navigator.wakeLock.request('screen').then(function(lock) {
+      wakeLock = lock;
+      console.log('Wake Lock активен — экран не погаснет');
+
+      wakeLock.addEventListener('release', function() {
+        wakeLock = null;
+      });
+    }).catch(function(e) {
+      console.warn('Wake Lock не удалось включить:', e);
+    });
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock !== null) {
+      wakeLock.release().then(function() {
+        wakeLock = null;
+      }).catch(function() {});
+    }
+  }
+
+  var originalStartGame = startGame;
+  startGame = function() {
+    originalStartGame();
+    requestWakeLock();
+  };
+
+  var originalGameOver = gameOver;
+  gameOver = function() {
+    originalGameOver();
+    releaseWakeLock();
+  };
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible' && S.isRunning && !S.isPaused) {
+      requestWakeLock();
+    } else {
+      releaseWakeLock();
+    }
+  });
+
+  var originalTogglePause = togglePause;
+  togglePause = function() {
+    originalTogglePause();
+    if (S.isPaused) {
+      releaseWakeLock();
+    } else if (S.isRunning) {
+      requestWakeLock();
+    }
+  };
+
+  window.snakeWakeLock = {
+    request: requestWakeLock,
+    release: releaseWakeLock
+  };
 })();
 
 (function() {
