@@ -198,6 +198,12 @@ var SKIN_CATALOG = [
   { id: 'sapphire',   color: '#0f52ba', name: 'Сапфировый',   price: 150 },
   { id: 'fuchsia',    color: '#ff00ff', name: 'Фуксия',       price: 200 },
   { id: 'lavender',   color: '#e6e6fa', name: 'Лавандовый',   price: 200 },
+  { id: 'aurora',     color: '#8bffe2', name: 'Аврора',       price: 250 },
+  { id: 'sunset',     color: '#ff7043', name: 'Закат',        price: 300 },
+  { id: 'ice',        color: '#9be7ff', name: 'Ледяной',      price: 350 },
+  { id: 'toxic',      color: '#b6f24a', name: 'Токсичный',    price: 400 },
+  { id: 'galaxy',     color: '#9b6dff', name: 'Галактика',    price: 500 },
+  { id: 'sakura',     color: '#ff8fc7', name: 'Сакура',       price: 600 },
   { id: 'flame',      color: 'flame',   name: 'Огненный',     price: 9000 },
   { id: 'rainbow',    color: 'rainbow', name: 'Радужный',     price: 400 },
   { id: 'diamond',    color: 'diamond', name: 'Алмазный',  price: 99 }
