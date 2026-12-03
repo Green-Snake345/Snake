@@ -582,6 +582,12 @@ var THEME_PALETTES = {
        accent: '#a855f7', accent2: '#7c3aed', text: '#faf5ff',
        dim: '#8b7a9e', canvas: '#080210',
        background: 'linear-gradient(-45deg, #0d0414, #1a0826, #2d1040, #1a0826)'
+    },
+    honey: {
+        bgDark: '#1a1208', panel: '#2d1f0f', card: '#3d2a14',
+        accent: '#ffb347', accent2: '#ff9500', text: '#fff8e7',
+        dim: '#b89968', canvas: '#140e06',
+        background: 'linear-gradient(-45deg, #1a1208, #2d1f0f, #3d2a14, #241808)'
     }
 };
 
