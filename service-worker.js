@@ -1,4 +1,4 @@
-const CACHE_NAME = 'snake-v73';
+const CACHE_NAME = 'snake-v74';
 
 const FILES_TO_CACHE = [
   './index.html',
