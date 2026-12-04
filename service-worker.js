@@ -19,23 +19,36 @@ const FILES_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(FILES_TO_CACHE))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(FILES_TO_CACHE))
+      .catch((error) => {
+        console.warn('[SW] Ошибка кэширования при установке:', error);
+      })
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) =>
+        Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      )
+      .catch((error) => {
+        console.warn('[SW] Ошибка очистки старых кэшей:', error);
+      })
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request).then(r => r || fetch(event.request))
+    caches.match(event.request)
+      .then(r => r || fetch(event.request))
+      .catch((error) => {
+        console.warn('[SW] Ошибка fetch для', event.request.url, ':', error.message);
+        return caches.match('./index.html');
+      })
   );
 });
 
