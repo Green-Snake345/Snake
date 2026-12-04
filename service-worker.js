@@ -1,4 +1,4 @@
-const CACHE_NAME = 'snake-v76';
+const CACHE_NAME = 'snake-v77';
 
 const FILES_TO_CACHE = [
   './index.html',
@@ -42,13 +42,19 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      caches.match('./index.html')
+        .then(r => r || fetch(event.request))
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request)
       .then(r => r || fetch(event.request))
-      .catch((error) => {
-        console.warn('[SW] Ошибка fetch для', event.request.url, ':', error.message);
-        return caches.match('./index.html');
-      })
+      .catch(() => caches.match('./index.html'))
   );
 });
 
