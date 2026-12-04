@@ -588,6 +588,12 @@ var THEME_PALETTES = {
         accent: '#ffb347', accent2: '#ff9500', text: '#fff8e7',
         dim: '#b89968', canvas: '#140e06',
         background: 'linear-gradient(-45deg, #1a1208, #2d1f0f, #3d2a14, #241808)'
+    },
+    royal: {
+        bgDark: '#0a1128', panel: '#121e3f', card: '#1a2b54',
+        accent: '#d4af37', accent2: '#f4d03f', text: '#fdfbf7',
+        dim: '#7a8599', canvas: '#050a18',
+        background: 'linear-gradient(-45deg, #0a1128, #121e3f, #1a2b54, #0d1630)'
     }
 };
 
