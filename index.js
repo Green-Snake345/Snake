@@ -3197,13 +3197,13 @@ function runCountdown() {
   }
 
   function addMobileButton() {
-    var row = document.querySelector('.mobile-controls .direction-row');
-    if (!row || document.getElementById('btn-mobile-fullscreen')) return;
+    var container = document.querySelector('.canvas-container');
+    if (!container || document.getElementById('btn-mobile-fullscreen')) return;
 
     mobileButton = document.createElement('button');
     mobileButton.id = 'btn-mobile-fullscreen';
     mobileButton.type = 'button';
-    mobileButton.className = 'direction-btn direction-fullscreen';
+    mobileButton.className = 'mobile-fs-overlay';
     mobileButton.textContent = '⛶';
     mobileButton.setAttribute('aria-label', 'Полный экран');
     mobileButton.addEventListener('click', function (e) {
@@ -3211,10 +3211,7 @@ function runCountdown() {
       toggleMobileFullscreen();
     });
 
-    var rightBtn = row.querySelector('[data-direction="right"]');
-    if (rightBtn) row.insertBefore(mobileButton, rightBtn);
-    else row.appendChild(mobileButton);
-
+    container.appendChild(mobileButton);
     updateMobileButton();
   }
 
