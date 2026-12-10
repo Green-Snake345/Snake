@@ -3052,6 +3052,7 @@ function runCountdown() {
 
 (function addFullscreenSupport() {
   var fullscreenButton = null;
+  var isMobile = window.matchMedia('(max-width: 768px)').matches;
 
   function isFullscreen() {
     return document.fullscreenElement || document.webkitFullscreenElement;
@@ -3090,14 +3091,26 @@ function runCountdown() {
   }
 
   function addButton() {
+    
+    if (!isMobile) return;
+
     var controls = document.querySelector('.game-controls');
     if (!controls || document.getElementById('btn-fullscreen')) return;
+
+    controls.style.flexWrap = 'wrap';
+    controls.style.gap = '8px';
 
     fullscreenButton = document.createElement('button');
     fullscreenButton.id = 'btn-fullscreen';
     fullscreenButton.type = 'button';
     fullscreenButton.className = 'btn btn-small fullscreen-control';
     fullscreenButton.textContent = '⛶ Полный экран';
+    
+    fullscreenButton.style.flex = '1 1 100%';
+    fullscreenButton.style.whiteSpace = 'normal';
+    fullscreenButton.style.textAlign = 'center';
+    fullscreenButton.style.lineHeight = '1.1';
+
     fullscreenButton.addEventListener('click', toggleFullscreen);
     controls.appendChild(fullscreenButton);
     updateFullscreenButton();
