@@ -3050,7 +3050,7 @@ function runCountdown() {
   window.setInterval(updateTurboButton, 100);
 })();
 
-(function addDesktopFullscreen() {
+(function addFullscreenSupport() {
   var fullscreenButton = null;
 
   function isFullscreen() {
@@ -3096,7 +3096,7 @@ function runCountdown() {
     fullscreenButton = document.createElement('button');
     fullscreenButton.id = 'btn-fullscreen';
     fullscreenButton.type = 'button';
-    fullscreenButton.className = 'btn btn-small desktop-only fullscreen-control';
+    fullscreenButton.className = 'btn btn-small fullscreen-control';
     fullscreenButton.textContent = '⛶ Полный экран';
     fullscreenButton.addEventListener('click', toggleFullscreen);
     controls.appendChild(fullscreenButton);
@@ -3127,100 +3127,6 @@ function runCountdown() {
 
   addButton();
   addKeyboardHint();
-})();
-
-(function addMobileFullscreen() {
-  var mobileButton = null;
-
-  function isFullscreen() {
-    return document.fullscreenElement ||
-           document.webkitFullscreenElement ||
-           document.mozFullScreenElement ||
-           document.msFullscreenElement || null;
-  }
-
-  function updateMobileButton() {
-    if (!mobileButton) return;
-    var active = Boolean(isFullscreen());
-    mobileButton.textContent = active ? '⊡' : '⛶';
-    mobileButton.setAttribute(
-      'aria-label',
-      active ? 'Выйти из полного экрана' : 'Полный экран'
-    );
-    mobileButton.classList.toggle('is-fullscreen', active);
-  }
-
-  function toggleMobileFullscreen() {
-    if (isFullscreen()) {
-      var exit = document.exitFullscreen ||
-                 document.webkitExitFullscreen ||
-                 document.mozCancelFullScreen ||
-                 document.msExitFullscreen;
-      if (exit) { try { exit.call(document); } catch (e) {} }
-      return;
-    }
-
-    var target = document.getElementById('game-screen') || document.documentElement;
-    var request = target.requestFullscreen ||
-                  target.webkitRequestFullscreen ||
-                  target.mozRequestFullScreen ||
-                  target.msRequestFullscreen;
-
-    if (!request) {
-      showNotification('Полный экран недоступен',
-        'Добавьте игру на главный экран (PWA)', '⛶');
-      return;
-    }
-
-    try {
-      var result = request.call(target);
-      if (result && typeof result.then === 'function') {
-        result
-          .then(function () {
-            try {
-              if (screen.orientation && screen.orientation.lock) {
-                screen.orientation.lock('portrait').catch(function () {});
-              }
-            } catch (e) {}
-            if (typeof resizeCanvas === 'function') {
-              setTimeout(resizeCanvas, 120);
-            }
-          })
-          .catch(function () {
-            showNotification('Не удалось открыть полный экран',
-              'Добавьте игру на главный экран (PWA)', '⛶');
-          });
-      }
-    } catch (e) {
-      showNotification('Не удалось открыть полный экран', 'Попробуйте ещё раз', '⛶');
-    }
-  }
-
-  function addMobileButton() {
-    var container = document.querySelector('.canvas-container');
-    if (!container || document.getElementById('btn-mobile-fullscreen')) return;
-
-    mobileButton = document.createElement('button');
-    mobileButton.id = 'btn-mobile-fullscreen';
-    mobileButton.type = 'button';
-    mobileButton.className = 'mobile-fs-overlay';
-    mobileButton.textContent = '⛶';
-    mobileButton.setAttribute('aria-label', 'Полный экран');
-    mobileButton.addEventListener('click', function (e) {
-      e.preventDefault();
-      toggleMobileFullscreen();
-    });
-
-    container.appendChild(mobileButton);
-    updateMobileButton();
-  }
-
-  document.addEventListener('fullscreenchange', updateMobileButton);
-  document.addEventListener('webkitfullscreenchange', updateMobileButton);
-  document.addEventListener('mozfullscreenchange', updateMobileButton);
-  document.addEventListener('MSFullscreenChange', updateMobileButton);
-
-  addMobileButton();
 })();
 
 (function addQuickActions() {
