@@ -38,6 +38,7 @@ body:
         - Vivaldi
         - Tor Browser
         - Яндекс Браузер
+        - Puffin Browser
     validations:
       required: false
   - type: dropdown
