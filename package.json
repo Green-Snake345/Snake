@@ -1,11 +1,11 @@
 {
-  "name": "snake",
+  "name": "snake-game",
   "version": "1.0.0",
-  "description": "Simple Snake game",
+  "description": "Классическая змейка: монеты, магазин скинов, комбо, бусты, уровни и ежедневные задания. Играй в браузере на ПК и на телефоне",
   "main": "index.js",
   "scripts": {
-    "build": "echo 'No build needed'",
-    "start": "npx serve -s ."
+    "build": "mkdir -p dist && cp index.html dist/ && cp -r css js images service-worker.js dist/ 2>/dev/null || true",
+    "start": "npx serve -s dist"
   },
   "dependencies": {
     "serve": "^15.1.0"
