@@ -5,8 +5,5 @@
   "scripts": {
     "build": "mkdir -p dist && cp index.html dist/ && cp -r css js images service-worker.js dist/"
   },
-  "dependencies": {},
-  "engines": {
-    "node": "20.x"
-  }
+  "dependencies": {}
 }
