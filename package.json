@@ -2,7 +2,7 @@
   "name": "snake",
   "version": "1.0.0",
   "scripts": {
-    "build": "mkdir -p dist && cp index.html dist/ && cp index.js block.js analytics.js dist/ && cp favicon.ico icon-192.png icon-512.png dist/ && cp pwa-toast.css dist/"
+    "build": "mkdir -p dist && cp index.html dist/ && cp index.js block.js analytics.js pwa-toast.js dist/ && cp favicon.ico icon-192.png icon-512.png dist/ && cp pwa-toast.css dist/"
   },
   "dependencies": {}
 }
