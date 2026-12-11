@@ -1,3 +1,9 @@
-"scripts": {
-  "build": "mkdir -p dist && cp index.html dist/ && cp index.js block.js analytics.js dist/ && cp favicon.ico icon-192.png icon-512.png dist/ && cp pwa-toast.css dist/"
+{
+  "name": "snake",
+  "version": "1.0.0",
+  "description": "Классическая змейка: монеты, магазин скинов, комбо, бусты, уровни и ежедневные задания. Играй в браузере на ПК и на телефоне",
+  "scripts": {
+    "build": "mkdir -p dist && cp index.html dist/ && cp index.js block.js analytics.js dist/ && cp favicon.ico icon-192.png icon-512.png dist/ && cp pwa-toast.css dist/"
+  },
+  "dependencies": {}
 }
