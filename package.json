@@ -2,15 +2,11 @@
   "name": "snake",
   "version": "1.0.0",
   "description": "Классическая змейка: монеты, магазин скинов, комбо, бусты, уровни и ежедневные задания. Играй в браузере на ПК и на телефоне",
-  "main": "main.py",
   "scripts": {
-    "build": "mkdir -p dist && cp index.html dist/ && cp -r css js images service-worker.js dist/ 2>/dev/null || true",
-    "start": "node server.js"
+    "build": "mkdir -p dist && cp index.html dist/ && cp -r css js images service-worker.js dist/"
   },
-  "dependencies": {
-    "express": "^4.18.2"
-  },
+  "dependencies": {},
   "engines": {
-    "node": "26.x"
+    "node": "20.x"
   }
 }
