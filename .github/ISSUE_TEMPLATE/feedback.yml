@@ -49,5 +49,6 @@ body:
         - Телефон
         - Планшет
         - Ноутбук
+        - Apple iPhone
     validations:
       required: false
