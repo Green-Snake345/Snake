@@ -19,4 +19,4 @@ typing_extensions
 waitress
 Werkzeug
 requests
-flask_cors
+Flask-Cors
