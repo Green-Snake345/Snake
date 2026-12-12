@@ -12,7 +12,9 @@ from waitress import serve
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-if os.path.exists('/data') and os.access('/data', os.W_OK):
+if os.environ.get("VERCEL"):
+    DATA_DIR = '/tmp'
+elif os.path.exists('/data') and os.access('/data', os.W_OK):
     DATA_DIR = '/data'
 else:
     DATA_DIR = BASE_DIR
