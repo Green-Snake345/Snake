@@ -11,6 +11,7 @@ import requests
 from waitress import serve
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.dirname(BASE_DIR)
 
 if os.environ.get("VERCEL"):
     DATA_DIR = '/tmp'
@@ -368,7 +369,7 @@ def _apply_cache_headers(response, filename):
 
 @app.route('/')
 def index():
-    response = make_response(send_from_directory(BASE_DIR, 'index.html'))
+    response = make_response(send_from_directory(STATIC_DIR, 'index.html'))
     return _apply_cache_headers(response, 'index.html')
 
 
@@ -381,7 +382,7 @@ def health():
 
 @app.route('/favicon.ico')
 def favicon():
-    return send_from_directory(BASE_DIR, 'favicon.ico', mimetype='image/x-icon')
+    return send_from_directory(STATIC_DIR, 'favicon.ico', mimetype='image/x-icon')
 
 
 @app.route('/api/track', methods=['POST', 'OPTIONS'])
@@ -471,7 +472,7 @@ def static_files(filename):
     elif filename == 'service-worker.js':
         mimetype = 'application/javascript'
         
-    response = make_response(send_from_directory(BASE_DIR, filename, mimetype=mimetype))
+    response = make_response(send_from_directory(STATIC_DIR, filename, mimetype=mimetype))
     return _apply_cache_headers(response, filename)
 
 
