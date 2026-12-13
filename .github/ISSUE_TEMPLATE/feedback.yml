@@ -39,6 +39,7 @@ body:
         - Tor Browser
         - Яндекс Браузер
         - Puffin Browser
+        - Dia
     validations:
       required: false
   - type: dropdown
