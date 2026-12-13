@@ -211,7 +211,6 @@ def _get_country(ip: str | None) -> str | None:
         _geo_cache[ip] = (country, now + ttl)
     return country
 
-
 @app.before_request
 def block_countries():
     if request.method == 'OPTIONS':
@@ -225,12 +224,9 @@ def block_countries():
         logger.warning(f"Геоблок: {country} | IP: {ip} | Путь: {request.path}")
         abort(403)
 
-
 @app.after_request
 def log_response(response):
     duration = time.time() - getattr(request, 'start_time', time.time())
-
-    # Можно не логировать мелкие статические файлы, чтобы не засорять логи
     if request.path not in ('/favicon.ico', '/api/track') and not request.path.endswith(('.css', '.js')):
         country = getattr(request, 'geo_country', 'UNKNOWN')
         real_ip = _get_real_ip() or 'unknown'
@@ -240,11 +236,9 @@ def log_response(response):
         )
     return response
 
-
 @app.route('/health')
 def health():
     return jsonify({"status": "ok", "time": time.time()})
-
 
 @app.route('/<path:filename>')
 def serve_static(filename):
@@ -257,11 +251,9 @@ def serve_static(filename):
         response.headers['Cache-Control'] = f'public, max-age={cache_ttl}'
     return response
 
-
 @app.route('/')
 def index():
     return send_from_directory(STATIC_DIR, 'index.html')
-
 
 if __name__ == '__main__':
     serve(app, host='0.0.0.0', port=int(os.environ.get('PORT', 8000)))
