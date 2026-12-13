@@ -12,6 +12,8 @@ from waitress import serve
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.dirname(BASE_DIR)
+DATA_DIR = '/tmp'
+os.makedirs(DATA_DIR, exist_ok=True)
 
 if os.environ.get("VERCEL"):
     DATA_DIR = '/tmp'
