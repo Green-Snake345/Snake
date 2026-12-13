@@ -133,9 +133,10 @@ DEFAULT_FORBIDDEN_TEXT = (
     'К сожалению, игра недоступна в вашем регионе',
 )
 
-GEO_API_TIMEOUT=2
-GEO_CACHE_TTL=3600
-GEO_ERROR_TTL=300
+GEO_API_URL = "http://ip-api.com/json/{ip}"
+GEO_REQUEST_TIMEOUT=2         
+GEO_CACHE_TTL=3600            
+GEO_ERROR_TTL=300 
 
 logging.basicConfig( level=logging.INFO, format='%(asctime)s | %(levelname)s | %(message)s')
 logger=logging.getLogger(__name__)
