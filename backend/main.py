@@ -220,7 +220,7 @@ def block_countries():
     if _is_private_ip(ip):
         return
 
-    if country != 'RU':
+    if country not in WHITE_COUNTRIES:
         logger.warning(f"Геоблок: {country} | IP: {ip} | Путь: {request.path}")
         abort(403)
 
