@@ -300,6 +300,8 @@ def _get_country(ip):
 def block_countries():
     if request.method == 'OPTIONS':
         return
+    if request.path == '/health':
+        return
     if request.path != '/' and not request.path.startswith('/api/'):
         return
     ip = _get_real_ip()
@@ -307,7 +309,7 @@ def block_countries():
         return
     country = _get_country(ip)
     if country != 'RU':
-        app.logger.warning(f"🚫 ДОСТУП ЗАПРЕЩЁН: {country} | IP: {ip}")
+        app.logger.warning(f"Доступ запрещён: {country} | IP: {ip}")
         abort(403)
 
 
