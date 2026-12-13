@@ -8,6 +8,7 @@ import ipaddress
 import threading
 import requests
 from waitress import serve
+import traceback
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.dirname(BASE_DIR)
@@ -210,10 +211,9 @@ def init_db():
 
 try:
     init_db()
-    print("База данных инициализирована успешно")
+    logger.info("База данных инициализирована успешно")
 except Exception as e:
-    print(f"Ошибка инициализации БД: {e}")
-    import traceback
+    logger.error(f"Ошибка инициализации БД: {e}", exc_info=True)
     traceback.print_exc()
 
 
@@ -301,7 +301,7 @@ def block_countries():
         return
     country = _get_country(ip)
     if country != 'RU':
-        app.logger.warning(f"Доступ запрещён: {country} | IP: {ip}")
+        logger.warning(f"Доступ запрещён: {country} | IP: {ip}")
         abort(403)
 
 
@@ -439,7 +439,7 @@ def api_track():
 
         return ('', 204)
     except Exception as e:
-        app.logger.exception(f"Ошибка трекера: {e}")
+        logger.exception(f"Ошибка трекера: {e}")
         return jsonify({'error': 'internal'}), 500
     finally:
         if conn:
