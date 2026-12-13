@@ -202,7 +202,7 @@ def init_db():
     for col, typ in migrations:
         if not _column_exists(conn, 'events', col):
             conn.execute(f"ALTER TABLE events ADD COLUMN {col} {typ}")
-            app.logger.info(f"DB migration: добавлена колонка events.{col}")
+            logger.info(f"DB migration: добавлена колонка events.{col}")
 
     conn.commit()
     conn.close()
@@ -317,7 +317,7 @@ def log_response(response):
     if request.path not in ('/favicon.ico', '/api/track') and not request.path.endswith(('.css', '.js')):
         real_ip = _get_real_ip()
         country = _get_country(real_ip) or "XX"
-        app.logger.info(
+        logger.info(
             f"{real_ip} [{country}] | {request.method} {request.path} | "
             f"{response.status_code} | {duration * 1000:.1f}ms"
         )
@@ -383,7 +383,6 @@ def favicon():
 def api_track():
     if request.method == 'OPTIONS':
         return ('', 204)
-
     try:
         if request.is_json:
             body = request.get_json(silent=True) or {}
@@ -392,10 +391,8 @@ def api_track():
             body = json.loads(raw) if raw else {}
     except Exception:
         body = {}
-
     if not isinstance(body, dict):
         body = {}
-
     event = body.get('event')
     if not event or not isinstance(event, str):
         return jsonify({'error': 'event is required'}), 400
@@ -442,7 +439,7 @@ def api_track():
 
         return ('', 204)
     except Exception as e:
-        app.logger.exception(f"track error: {e}")
+        app.logger.exception(f"Ошибка трекера: {e}")
         return jsonify({'error': 'internal'}), 500
     finally:
         if conn:
