@@ -10,9 +10,9 @@ import requests
 from waitress import serve
 import traceback
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATIC_DIR = os.path.dirname(BASE_DIR)
-DATA_DIR = '/tmp'
+BASE_DIR=os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR=BASE_DIR
+DATA_DIR='/tmp'
 os.makedirs(DATA_DIR, exist_ok=True)
 
 if os.environ.get("VERCEL"):
