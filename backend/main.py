@@ -67,9 +67,12 @@ _geo_lock = threading.Lock()
 def _get_real_ip():
     forwarded_for = request.headers.get('X-Forwarded-For')
     if forwarded_for:
-        ips = [i.strip() for i in forwarded_for.split(',') if i.strip()]
-        if ips:
-            return ips[-1]
+        for ip in (i.strip() for i in reversed(forwarded_for.split(','))):
+            try:
+                ipaddress.ip_address(ip)
+                return ip
+            except ValueError:
+                continue
     return request.remote_addr or ''
 
 
