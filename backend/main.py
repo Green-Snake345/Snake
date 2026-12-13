@@ -1,6 +1,5 @@
 from flask import Flask, send_from_directory, abort, request, make_response, jsonify
 import logging
-from logging.handlers import RotatingFileHandler
 import os
 import time
 import json
@@ -133,27 +132,18 @@ DEFAULT_FORBIDDEN_TEXT = (
     'К сожалению, игра недоступна в вашем регионе',
 )
 
-GEO_API_TIMEOUT = 2
-GEO_CACHE_TTL = 3600
-GEO_ERROR_TTL = 300
+GEO_API_TIMEOUT=2
+GEO_CACHE_TTL=3600
+GEO_ERROR_TTL=300
 
-handler = RotatingFileHandler(LOG_PATH, maxBytes=1000000, backupCount=3, encoding='utf-8')
-handler.setLevel(logging.INFO)
-formatter = logging.Formatter('%(asctime)s | %(levelname)s | %(message)s')
-handler.setFormatter(formatter)
+logging.basicConfig( level=logging.INFO, format='%(asctime)s | %(levelname)s | %(message)s')
+logger=logging.getLogger(__name__)
 
-console_handler = logging.StreamHandler()
-console_handler.setLevel(logging.INFO)
-console_handler.setFormatter(formatter)
+app=Flask(__name__)
 
-app = Flask(__name__)
-app.logger.addHandler(handler)
-app.logger.addHandler(console_handler)
-app.logger.setLevel(logging.INFO)
-
-_geo_session = requests.Session()
-_geo_cache = {}
-_geo_lock = threading.Lock()
+_geo_session=requests.Session()
+_geo_cache={}
+_geo_lock=threading.Lock()
 
 
 def _get_real_ip():
