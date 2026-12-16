@@ -600,6 +600,12 @@ var THEME_PALETTES = {
         accent: '#50c878', accent2: '#d4af37', text: '#e8fff2',
         dim: '#7fa88f', canvas: '#020f09',
         background: 'linear-gradient(-45deg, #04140d, #0a2417, #0f3420, #062016)'
+    },
+    ash: {
+      bgDark: '#2f3136', panel: '#36393f', card: '#40444b',
+      accent: '#7289da', accent2: '#5865f2', text: '#dcddde',
+      dim: '#96989d', canvas: '#202225',
+      background: 'linear-gradient(-45deg, #202225, #2f3136, #36393f, #40444b)'
     }
 };
 
