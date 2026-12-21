@@ -85,16 +85,28 @@ jobs:
             echo "Android folder found."
           fi
 
-      - name: Build & Copy Web Assets
+      - name: Prepare Web Assets for Mobile
         run: |
-          cd electron-app
-          npm install
-          npm run build
-          cd ../mobile-app
-          mkdir -p www
-          cp -r ../electron-app/dist/* www/
-          echo "Web assets copied to www:"
-          ls -la www/
+          echo "Current directory: $(pwd)"
+          echo "Creating www folder inside mobile-app..."
+          mkdir -p mobile-app/www
+          
+          echo "Copying files from root to mobile-app/www..."
+          cp index.html mobile-app/www/
+          cp index.js mobile-app/www/
+          cp analytics.js mobile-app/www/
+          cp block.js mobile-app/www/
+          cp favicon.ico mobile-app/www/
+          cp icon.png mobile-app/www/
+          cp icon-192.png mobile-app/www/
+          cp icon-512.png mobile-app/www/
+          cp manifest.json mobile-app/www/
+          cp pwa-toast.css mobile-app/www/
+          cp pwa-toast.js mobile-app/www/
+          cp service-worker.js mobile-app/www/
+          
+          echo "Verifying contents of mobile-app/www:"
+          ls -la mobile-app/www/
 
       - name: Sync web + Capacitor (android)
         working-directory: ./mobile-app
@@ -185,16 +197,28 @@ jobs:
             echo "iOS folder found."
           fi
 
-      - name: Build & Copy Web Assets
+      - name: Prepare Web Assets for Mobile
         run: |
-          cd electron-app
-          npm install
-          npm run build
-          cd ../mobile-app
-          mkdir -p www
-          cp -r ../electron-app/dist/* www/
-          echo "Web assets copied to www:"
-          ls -la www/
+          echo "Current directory: $(pwd)"
+          echo "Creating www folder inside mobile-app..."
+          mkdir -p mobile-app/www
+          
+          echo "Copying files from root to mobile-app/www..."
+          cp index.html mobile-app/www/
+          cp index.js mobile-app/www/
+          cp analytics.js mobile-app/www/
+          cp block.js mobile-app/www/
+          cp favicon.ico mobile-app/www/
+          cp icon.png mobile-app/www/
+          cp icon-192.png mobile-app/www/
+          cp icon-512.png mobile-app/www/
+          cp manifest.json mobile-app/www/
+          cp pwa-toast.css mobile-app/www/
+          cp pwa-toast.js mobile-app/www/
+          cp service-worker.js mobile-app/www/
+          
+          echo "Verifying contents of mobile-app/www:"
+          ls -la mobile-app/www/
 
       - name: Sync web + Capacitor (ios)
         working-directory: ./mobile-app
