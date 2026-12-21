@@ -4,7 +4,6 @@ dist/
 .DS_Store
 Thumbs.db
 
-# mobile-app
 mobile-app/www/
 mobile-app/out/
 mobile-app/android/build/
