@@ -28,8 +28,39 @@ function el(id) {
   return e;
 }
 
+var electronStore = null;
+
+function isElectron() {
+  return Boolean(window.electronAPI && window.electronAPI.isElectron);
+}
+
+function loadElectronStore() {
+  if (electronStore) return electronStore;
+  try {
+    var raw = window.electronAPI.loadSaveSync();
+    electronStore = raw ? JSON.parse(raw) : {};
+    if (!electronStore || typeof electronStore !== 'object') electronStore = {};
+  } catch (e) {
+    console.warn('Не удалось прочитать savegame.json:', e);
+    electronStore = {};
+  }
+  return electronStore;
+}
+
+function saveElectronStore() {
+  try {
+    window.electronAPI.saveGameData(JSON.stringify(electronStore));
+  } catch (e) {
+    console.warn('Не удалось записать savegame.json:', e);
+  }
+}
+
 function storeGet(key) {
   try {
+    if (isElectron()) {
+      var map = loadElectronStore();
+      return Object.prototype.hasOwnProperty.call(map, key) ? String(map[key]) : null;
+    }
     return window.localStorage.getItem(key);
   } catch (e) {
     console.warn('Не удалось прочитать сохранение "' + key + '":', e);
@@ -39,6 +70,11 @@ function storeGet(key) {
 
 function storeSet(key, value) {
   try {
+    if (isElectron()) {
+      loadElectronStore()[key] = String(value);
+      saveElectronStore();
+      return true;
+    }
     window.localStorage.setItem(key, String(value));
     return true;
   } catch (e) {
@@ -49,12 +85,130 @@ function storeSet(key, value) {
 
 function storeRemove(key) {
   try {
+    if (isElectron()) {
+      var map = loadElectronStore();
+      delete map[key];
+      saveElectronStore();
+      return true;
+    }
     window.localStorage.removeItem(key);
     return true;
   } catch (e) {
     console.warn('Не удалось удалить сохранение "' + key + '":', e);
     return false;
   }
+}
+
+function collectSaveData() {
+  var data = {};
+  if (isElectron()) {
+    var map = loadElectronStore();
+    for (var k in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
+      if (k.indexOf('snake') === 0) data[k] = String(map[k]);
+    }
+  } else {
+    for (var i = 0; i < window.localStorage.length; i++) {
+      var key = window.localStorage.key(i);
+      if (key && key.indexOf('snake') === 0) {
+        data[key] = window.localStorage.getItem(key);
+      }
+    }
+  }
+  return data;
+}
+
+function exportSave() {
+  var payload = {
+    app: 'snake',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: collectSaveData()
+  };
+  var json = JSON.stringify(payload, null, 2);
+  var stamp = new Date().toISOString().slice(0, 10);
+
+  if (isElectron() && window.electronAPI &&
+      typeof window.electronAPI.saveFileDialog === 'function') {
+    window.electronAPI.saveFileDialog('snake-save-' + stamp + '.json', json)
+      .then(function(res) {
+        if (res && res.ok) {
+          showNotification('Сохранение экспортировано', res.filePath, '💾');
+        }
+      })
+      .catch(function(e) {
+        console.warn('Экспорт не удался:', e);
+        showNotification('Не удалось сохранить файл', '', '⚠️');
+      });
+    return;
+  }
+
+  var blob = new Blob([json], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'snake-save-' + stamp + '.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function() {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 500);
+  showNotification('Сохранение экспортировано', a.download, '💾');
+}
+
+function applyImportedSave(payload) {
+  if (!payload || typeof payload !== 'object') throw new Error('Неверный формат файла');
+  if (payload.app && payload.app !== 'snake') throw new Error('Это не файл сохранения «Змейки»');
+
+  var data = payload.data && typeof payload.data === 'object' ? payload.data : payload;
+  var count = 0;
+
+  if (isElectron()) {
+    electronStore = {};
+    for (var k in data) {
+      if (!Object.prototype.hasOwnProperty.call(data, k)) continue;
+      if (k.indexOf('snake') !== 0) continue;
+      electronStore[k] = String(data[k]);
+      count++;
+    }
+    saveElectronStore();
+  } else {
+    var removeKeys = [];
+    for (var i = 0; i < window.localStorage.length; i++) {
+      var key = window.localStorage.key(i);
+      if (key && key.indexOf('snake') === 0) removeKeys.push(key);
+    }
+    for (var j = 0; j < removeKeys.length; j++) window.localStorage.removeItem(removeKeys[j]);
+    for (var k2 in data) {
+      if (!Object.prototype.hasOwnProperty.call(data, k2)) continue;
+      if (k2.indexOf('snake') !== 0) continue;
+      window.localStorage.setItem(k2, String(data[k2]));
+      count++;
+    }
+  }
+  return count;
+}
+
+function importSaveFromFile(file) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    try {
+      var payload = JSON.parse(String(reader.result));
+      var count = applyImportedSave(payload);
+      showNotification('Сохранение загружено', 'Записей: ' + count + '. Перезагрузка…', '📂');
+      setTimeout(function() { location.reload(); }, 800);
+    } catch (e) {
+      console.warn('Ошибка импорта сохранения:', e);
+      if (typeof sfx !== 'undefined' && sfx.denied) sfx.denied();
+      showNotification('Не удалось импортировать', (e && e.message) ? e.message : 'Неверный файл', '⚠️');
+    }
+  };
+  reader.onerror = function() {
+    showNotification('Не удалось прочитать файл', '', '⚠️');
+  };
+  reader.readAsText(file);
 }
 
 function isTypingTarget(target) {
