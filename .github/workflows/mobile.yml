@@ -63,11 +63,16 @@ jobs:
           fi
           CODE="${{ github.run_number }}"
 
-          sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" mobile-app/android/app/build.gradle
-          sed -i "s/versionCode [0-9]*/versionCode $CODE/" mobile-app/android/app/build.gradle
+          ANDROID_GRADLE="mobile-app/android/app/build.gradle"
+          if [ -f "$ANDROID_GRADLE" ]; then
+            sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" "$ANDROID_GRADLE"
+            sed -i "s/versionCode [0-9]*/versionCode $CODE/" "$ANDROID_GRADLE"
+            echo "Android version updated to $VERSION ($CODE)"
+          else
+            echo "::warning::File $ANDROID_GRADLE not found. Skipping version update."
+          fi
 
           printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
-          echo "Version: $VERSION ($CODE)"
 
       - name: Install mobile deps
         working-directory: ./mobile-app
@@ -140,13 +145,16 @@ jobs:
           fi
           CODE="${{ github.run_number }}"
 
-          if [ -f mobile-app/ios/App/App.xcodeproj/project.pbxproj ]; then
-            sed -i '' "s/MARKETING_VERSION = .*;/MARKETING_VERSION = $VERSION;/g" mobile-app/ios/App/App.xcodeproj/project.pbxproj
-            sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $CODE;/g" mobile-app/ios/App/App.xcodeproj/project.pbxproj
+          IOS_PROJECT="mobile-app/ios/App/App.xcodeproj/project.pbxproj"
+          if [ -f "$IOS_PROJECT" ]; then
+            sed -i '' "s/MARKETING_VERSION = .*;/MARKETING_VERSION = $VERSION;/g" "$IOS_PROJECT"
+            sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $CODE;/g" "$IOS_PROJECT"
+            echo "iOS version updated to $VERSION ($CODE)"
+          else
+            echo "::warning::File $IOS_PROJECT not found. Skipping version update."
           fi
 
           printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
-          echo "Version: $VERSION ($CODE)"
 
       - name: Install mobile deps
         working-directory: ./mobile-app
