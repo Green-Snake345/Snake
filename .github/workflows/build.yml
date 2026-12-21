@@ -97,7 +97,9 @@ jobs:
           sudo apt-get install -y \
             libgtk-3-0 libxss1 libnss3 libasound2t64 \
             libx11-xcb1 libxtst6 libnotify4 \
-            rpm
+            rpm \
+            libarchive-tools \
+            zstd
           sudo snap install snapcraft --classic
 
       - name: Install dependencies
