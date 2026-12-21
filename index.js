@@ -2781,6 +2781,11 @@ function bindButtons() {
   if (ui.exitYes) ui.exitYes.addEventListener('click', function() {
     S.isRunning = false;
 
+    if (isElectron()) {
+      window.electronAPI.quit();
+      return;
+    }
+
     window.close();
 
     try {
