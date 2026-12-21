@@ -24,7 +24,6 @@
     "productName": "Змейка",
     "artifactName": "snake-${version}-${os}-${arch}.${ext}",
     "copyright": "Copyright © 2026 Змейка",
-    "updaterCacheDirName": "snake-updater",
     "directories": {
       "output": "dist",
       "buildResources": "build"
