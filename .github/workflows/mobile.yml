@@ -74,13 +74,20 @@ jobs:
 
           printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
 
-      - name: Install mobile deps
+      - name: Install deps and Generate Android Platform
         working-directory: ./mobile-app
-        run: npm install
+        run: |
+          npm install
+          if [ ! -d "android" ]; then
+            echo "Android folder missing. Generating via npx cap add..."
+            npx cap add android
+          else
+            echo "Android folder found."
+          fi
 
       - name: Sync web + Capacitor (android)
         working-directory: ./mobile-app
-        run: npm run cap:sync:android
+        run: npx cap sync android
 
       - name: Decode keystore
         if: env.HAS_ANDROID_KEYSTORE == 'true'
@@ -156,13 +163,20 @@ jobs:
 
           printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
 
-      - name: Install mobile deps
+      - name: Install deps and Generate iOS Platform
         working-directory: ./mobile-app
-        run: npm install
+        run: |
+          npm install
+          if [ ! -d "ios" ]; then
+            echo "iOS folder missing. Generating via npx cap add..."
+            npx cap add ios
+          else
+            echo "iOS folder found."
+          fi
 
       - name: Sync web + Capacitor (ios)
         working-directory: ./mobile-app
-        run: npm run cap:sync:ios
+        run: npx cap sync ios
 
       - name: Import signing certificate
         if: env.HAS_IOS_CERT == 'true'
