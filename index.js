@@ -62,11 +62,6 @@ function storeGet(key) {
       return Object.prototype.hasOwnProperty.call(map, key) ? String(map[key]) : null;
     }
     return window.localStorage.getItem(key);
-  } catch (e) {
-    console.warn('Не удалось прочитать сохранение "' + key + '":', e);
-    return null;
-  }
-}
 
 function storeSet(key, value) {
   try {
