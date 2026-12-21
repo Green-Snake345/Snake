@@ -2813,6 +2813,19 @@ function bindButtons() {
   if (ui.backSettings)  ui.backSettings.addEventListener('click', function() { showScreen('mainMenu'); });
   if (ui.saveSettings)  ui.saveSettings.addEventListener('click', saveSettings);
   if (ui.resetSettings) ui.resetSettings.addEventListener('click', resetSettings);
+  var exportBtn   = el('btn-export-save');
+  var importBtn   = el('btn-import-save');
+  var importInput = el('import-save-file');
+  if (exportBtn) exportBtn.addEventListener('click', exportSave);
+  if (importBtn && importInput) {
+    importBtn.addEventListener('click', function() { importInput.click(); });
+    importInput.addEventListener('change', function() {
+      if (importInput.files && importInput.files[0]) {
+        importSaveFromFile(importInput.files[0]);
+        importInput.value = '';
+      }
+    });
+  }
   document.addEventListener('pointerdown', function(e) {
     if (activeKeyBind && !e.target.closest('.keybindings-setting')) {
       activeKeyBind = null;
