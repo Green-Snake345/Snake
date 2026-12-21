@@ -85,6 +85,17 @@ jobs:
             echo "Android folder found."
           fi
 
+      - name: Build & Copy Web Assets
+        run: |
+          cd electron-app
+          npm install
+          npm run build
+          cd ../mobile-app
+          mkdir -p www
+          cp -r ../electron-app/dist/* www/
+          echo "Web assets copied to www:"
+          ls -la www/
+
       - name: Sync web + Capacitor (android)
         working-directory: ./mobile-app
         run: npx cap sync android
@@ -173,6 +184,17 @@ jobs:
           else
             echo "iOS folder found."
           fi
+
+      - name: Build & Copy Web Assets
+        run: |
+          cd electron-app
+          npm install
+          npm run build
+          cd ../mobile-app
+          mkdir -p www
+          cp -r ../electron-app/dist/* www/
+          echo "Web assets copied to www:"
+          ls -la www/
 
       - name: Sync web + Capacitor (ios)
         working-directory: ./mobile-app
