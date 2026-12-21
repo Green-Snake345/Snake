@@ -30,8 +30,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK manually
+      - name: Setup Android SDK (Force Update)
         run: |
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d /tmp/android-sdk
+          mkdir -p $ANDROID_HOME/cmdline-tools
+          mv /tmp/android-sdk/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
             "platform-tools" \
