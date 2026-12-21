@@ -1020,6 +1020,34 @@ function showNotification(text, subtext, icon) {
   }, 3500);
 }
 
+function loadAppVersion() {
+  var elVer = document.getElementById('app-version');
+  if (!elVer) return;
+
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.getInfo()
+      .then(function(info) {
+        elVer.textContent = info.version + (info.build ? ' (' + info.build + ')' : '');
+      })
+      .catch(function() {});
+    return;
+  }
+
+  if (window.electronAPI && typeof window.electronAPI.getAppVersion === 'function') {
+    window.electronAPI.getAppVersion().then(function(v) {
+      if (v) elVer.textContent = v;
+    }).catch(function() {});
+    return;
+  }
+
+  fetch('version.json', { cache: 'no-store' })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(d) {
+      if (d && d.version) elVer.textContent = d.version;
+    })
+    .catch(function() { elVer.textContent = 'dev'; });
+}
+
 function showGoodbyeScreen() {
   ['mainMenu', 'instructions', 'about', 'settings', 'shop', 'exitConfirm'].forEach(function(k) {
     if (screens[k]) screens[k].classList.remove('active');
