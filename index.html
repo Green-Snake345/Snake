@@ -20,7 +20,7 @@
     <div id="main-menu" class="menu-screen active">
         <div class="logo">
             <h1>Змейка</h1>
-            <p class="version">v1.9.0<span></span></p>
+            <p class="version">v1.9.0<span id="app-version">1.9.0</span><span></span></p>
             <p class="tagline">Собирай бусты. Расти. Не врежься.</p>
         </div>
 
@@ -452,6 +452,14 @@
                 <option value="frequent">Часто</option>
             </select>
         </label>
+
+        <h3 class="settings-section-title">Сохранение и перенос</h3>
+        <div class="setting-row">
+            <button id="btn-export-save" class="btn btn-secondary" type="button">💾 Экспорт сохранения</button>
+            <button id="btn-import-save" class="btn btn-secondary" type="button">📂 Импорт сохранения</button>
+            <input id="import-save-file" type="file" accept="application/json,.json" style="display:none" />
+        </div>
+
         <div class="btn-group">
             <button id="btn-reset-settings" class="btn btn-danger">Сбросить</button>
             <button id="btn-save-settings" class="btn btn-primary">Сохранить</button>
