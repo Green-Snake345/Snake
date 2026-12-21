@@ -1,0 +1,195 @@
+name: Electron Builder - Windows, Linux, macOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: electron-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cd electron-app
+          npm version --no-git-tag-version "$VERSION"
+
+      - name: Cache electron-builder
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: ${{ runner.os }}-electron-${{ hashFiles('electron-app/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-electron-
+
+      - name: Install dependencies
+        working-directory: ./electron-app
+        run: npm install
+
+      - name: Build Windows
+        working-directory: ./electron-app
+        run: npm run build:win
+
+      - name: Recompute latest.yml hashes (no-op without signing)
+        working-directory: ./electron-app
+        run: node scripts/fix-latest-yml.js dist
+
+      - name: Upload Windows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-windows
+          path: |
+            electron-app/dist/*.exe
+            electron-app/dist/*.zip
+            electron-app/dist/latest*.yml
+          if-no-files-found: ignore
+
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cd electron-app
+          npm version --no-git-tag-version "$VERSION"
+
+      - name: Cache electron-builder
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: ${{ runner.os }}-electron-${{ hashFiles('electron-app/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-electron-
+
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-0 libxss1 libnss3 libasound2t64 \
+            libx11-xcb1 libxtst6 libnotify4 \
+            rpm
+          sudo snap install snapcraft --classic
+
+      - name: Install dependencies
+        working-directory: ./electron-app
+        run: npm install
+
+      - name: Build Linux
+        working-directory: ./electron-app
+        run: npm run build:linux
+        env:
+          SNAPCRAFT_BUILD_ENVIRONMENT: host
+
+      - name: Upload Linux
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-linux
+          path: |
+            electron-app/dist/*.AppImage
+            electron-app/dist/*.deb
+            electron-app/dist/*.rpm
+            electron-app/dist/*.pacman
+            electron-app/dist/*.snap
+            electron-app/dist/*.tar.gz
+            electron-app/dist/latest*.yml
+          if-no-files-found: ignore
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cd electron-app
+          npm version --no-git-tag-version "$VERSION"
+
+      - name: Cache electron-builder
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+          key: ${{ runner.os }}-electron-${{ hashFiles('electron-app/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-electron-
+
+      - name: Install dependencies
+        working-directory: ./electron-app
+        run: npm install
+
+      - name: Build macOS (unsigned)
+        working-directory: ./electron-app
+        run: npm run build:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Upload macOS
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-macos
+          path: |
+            electron-app/dist/*.dmg
+            electron-app/dist/*.zip
+            electron-app/dist/latest-mac.yml
+          if-no-files-found: ignore
+
+  release:
+    needs: [build-windows, build-linux, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: build-*
+          merge-multiple: true
+
+      - name: List artifacts
+        run: ls -la dist
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
