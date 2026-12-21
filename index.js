@@ -3068,6 +3068,7 @@ function init() {
   applyPowerupFrequency(S.powerupFrequency);
   applyControlScheme(S.controlScheme || 'wasd');
   resizeCanvas();
+  loadAppVersion();
 
   if (window.matchMedia('(display-mode: standalone)').matches) {
     if (ui.exit) ui.exit.hidden = true;
