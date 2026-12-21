@@ -94,6 +94,7 @@ jobs:
           echo "Copying files from root to mobile-app/www..."
           cp index.html mobile-app/www/
           cp index.js mobile-app/www/
+          cp style.css mobile-app/www/
           cp analytics.js mobile-app/www/
           cp block.js mobile-app/www/
           cp favicon.ico mobile-app/www/
@@ -107,6 +108,11 @@ jobs:
           
           echo "Verifying contents of mobile-app/www:"
           ls -la mobile-app/www/
+          
+          if [ ! -f mobile-app/www/index.html ]; then
+            echo "::error::CRITICAL: index.html not found in mobile-app/www after copy!"
+            exit 1
+          fi
 
       - name: Sync web + Capacitor (android)
         working-directory: ./mobile-app
@@ -206,6 +212,7 @@ jobs:
           echo "Copying files from root to mobile-app/www..."
           cp index.html mobile-app/www/
           cp index.js mobile-app/www/
+          cp style.css mobile-app/www/
           cp analytics.js mobile-app/www/
           cp block.js mobile-app/www/
           cp favicon.ico mobile-app/www/
@@ -219,6 +226,15 @@ jobs:
           
           echo "Verifying contents of mobile-app/www:"
           ls -la mobile-app/www/
+          
+          if [ ! -f mobile-app/www/index.html ]; then
+            echo "::error::CRITICAL: index.html not found in mobile-app/www after copy!"
+            exit 1
+          fi
+
+      - name: Install CocoaPods for iOS
+        working-directory: ./mobile-app/ios/App
+        run: pod install
 
       - name: Sync web + Capacitor (ios)
         working-directory: ./mobile-app
