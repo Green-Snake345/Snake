@@ -2814,6 +2814,11 @@ function bindButtons() {
       return;
     }
 
+    if (window.Capacitor && window.Capacitor.Plugins.App) {
+      window.Capacitor.Plugins.App.exitApp(); 
+      return;
+    }
+
     window.close();
 
     try {
