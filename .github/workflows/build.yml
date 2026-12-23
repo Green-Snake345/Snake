@@ -121,6 +121,56 @@ jobs:
         env:
           SNAPCRAFT_BUILD_ENVIRONMENT: host
 
+      - name: Prepare Flatpak files
+        run: |
+          mkdir -p flatpak
+          BIN=$(find electron-app/dist/linux-unpacked -maxdepth 1 -type f -executable -not -name 'chrome-*' -printf '%f\n' | head -n1)
+          echo "Detected binary: $BIN"
+          if [ -z "$BIN" ]; then
+            echo "ERROR: could not detect Electron binary in linux-unpacked" >&2
+            exit 1
+          fi
+
+          cat > flatpak/snake.sh <<EOF
+          #!/bin/sh
+          export TMPDIR="\${XDG_RUNTIME_DIR}/app/\${FLATPAK_ID}"
+          exec zypak-wrapper /app/main/${BIN} "\$@"
+          EOF
+          chmod +x flatpak/snake.sh
+
+          cat > flatpak/org.zmeika.Snake.desktop <<'EOF'
+          [Desktop Entry]
+          Name=Snake
+          Name[ru]=Змейка
+          Comment=Classic snake game
+          Comment[ru]=Классическая игра «Змейка»
+          Exec=snake
+          Icon=org.zmeika.Snake
+          Terminal=false
+          Type=Application
+          Categories=Game;ArcadeGame;
+          Keywords=snake;arcade;game;
+          StartupWMClass=Snake
+          EOF
+
+          cat > flatpak/org.zmeika.Snake.metainfo.xml <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <component type="desktop-application">
+            <id>org.zmeika.Snake</id>
+            <name>Snake</name>
+            <summary>Classic snake game</summary>
+            <metadata_license>CC0-1.0</metadata_license>
+            <project_license>MIT</project_license>
+            <description>
+              <p>Classic snake game: eat apples, grow, don't bite yourself.</p>
+            </description>
+            <launchable type="desktop-id">org.zmeika.Snake.desktop</launchable>
+            <content_rating type="oars-1.1"/>
+          </component>
+          EOF
+
+          ls -la flatpak/
+
       - name: Build Flatpak
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
