@@ -78,6 +78,8 @@ jobs:
         working-directory: ./mobile-app
         run: |
           npm install
+          # Устанавливаем плагин App для нативного закрытия приложения
+          npm install @capacitor/app
           if [ ! -d "android" ]; then
             echo "Android folder missing. Generating via npx cap add..."
             npx cap add android
@@ -196,6 +198,8 @@ jobs:
         working-directory: ./mobile-app
         run: |
           npm install
+          # Устанавливаем плагин App для нативного закрытия приложения
+          npm install @capacitor/app
           if [ ! -d "ios" ]; then
             echo "iOS folder missing. Generating via npx cap add..."
             npx cap add ios
