@@ -13,7 +13,7 @@ finish-args:
   - --socket=fallback-x11
   - --socket=pulseaudio
   - --device=dri
-   - --share=network
+  - --share=network
 
 modules:
   - name: snake
@@ -21,7 +21,8 @@ modules:
     build-commands:
       - install -Dm755 snake.sh /app/bin/snake
       - mkdir -p /app/main
-      - cp -ra . /app/main/ && rm -f /app/main/snake.sh
+      - cp -ra . /app/main/
+      - rm -f /app/main/snake.sh /app/main/org.zmeika.Snake.desktop /app/main/org.zmeika.Snake.metainfo.xml /app/main/icon.png
       - install -Dm644 org.zmeika.Snake.desktop      /app/share/applications/org.zmeika.Snake.desktop
       - install -Dm644 org.zmeika.Snake.metainfo.xml /app/share/metainfo/org.zmeika.Snake.metainfo.xml
       - install -Dm644 icon.png                      /app/share/icons/hicolor/512x512/apps/org.zmeika.Snake.png
