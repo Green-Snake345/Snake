@@ -316,6 +316,10 @@ var ui = {
   questsList:      el('quests-list')
 };
 
+function isElectron() {
+  return typeof window.electronAPI !== 'undefined' && 
+         typeof window.electronAPI.quit === 'function';
+}
 
 var ACHIEVEMENTS = {
   firstGame:  { name: 'Новичок',    desc: 'Сыграйте первую игру',            icon: '🏆' },
