@@ -140,7 +140,7 @@ jobs:
           if-no-files-found: ignore
 
   build-ios:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -159,17 +159,21 @@ jobs:
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
           [ -f splash.png ] && cp splash.png mobile-app/www/ || true
-          ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
             exit 1
           fi
 
-      - name: Install deps
+      - name: Install deps and Generate iOS Platform
         working-directory: ./mobile-app
         run: |
           npm install
           npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/ios
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+          cd ios && pod install
 
       - name: Write iOS version and package
         shell: bash
@@ -180,9 +184,18 @@ jobs:
           fi
           CODE="${{ github.run_number }}"
           printf '{ "version": "%s", "build": "%s", "platform": "ios" }\n' "$VERSION" "$CODE" > mobile-app/www/version.json
-          mkdir -p mobile-app/out
-          tar -czf mobile-app/out/snake-ios-web.tar.gz -C mobile-app/www .
-          ls -la mobile-app/out/
+
+      - name: Build unsigned ipa
+        working-directory: ./mobile-app/ios
+        run: |
+          xcodebuild -workspace App/App.xcworkspace -scheme App \
+            -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build build
+          mkdir -p ../out Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry ../out/snake-ios-unsigned.ipa Payload
+          rm -rf Payload
 
       - name: Upload iOS
         if: always()
