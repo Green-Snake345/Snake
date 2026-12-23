@@ -124,7 +124,8 @@ jobs:
       - name: Prepare Flatpak files
         run: |
           mkdir -p flatpak
-          BIN=$(find electron-app/dist/linux-unpacked -maxdepth 1 -type f -executable -not -name 'chrome-*' -printf '%f\n' | head -n1)
+          BIN=$(find electron-app/dist/linux-unpacked -maxdepth 1 -type f -executable \
+                -not -name 'chrome*' -not -name '*.so*' -printf '%f\n' | head -n1)
           echo "Detected binary: $BIN"
           if [ -z "$BIN" ]; then
             echo "ERROR: could not detect Electron binary in linux-unpacked" >&2
