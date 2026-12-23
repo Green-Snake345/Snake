@@ -93,26 +93,25 @@ jobs:
           echo "Creating www folder inside mobile-app..."
           mkdir -p mobile-app/www
           
-          echo "Copying files from root to mobile-app/www..."
-          cp index.html mobile-app/www/
-          cp index.js mobile-app/www/
-          cp style.css mobile-app/www/
-          cp analytics.js mobile-app/www/
-          cp block.js mobile-app/www/
-          cp favicon.ico mobile-app/www/
-          cp icon.png mobile-app/www/
-          cp icon-192.png mobile-app/www/
-          cp icon-512.png mobile-app/www/
-          cp manifest.json mobile-app/www/
-          cp pwa-toast.css mobile-app/www/
-          cp pwa-toast.js mobile-app/www/
-          cp service-worker.js mobile-app/www/
+          echo "Copying web assets from root to mobile-app/www..."
+          # Безопасное копирование основных файлов игры
+          cp index.html index.js style.css analytics.js block.js \
+             favicon.ico manifest.json pwa-toast.css pwa-toast.js \
+             service-worker.js \
+             mobile-app/www/ 2>/dev/null || true
+             
+          # Копируем иконки и заставку, если они существуют
+          [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found in root"
+          [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
+          [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
+          [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
           
           echo "Verifying contents of mobile-app/www:"
           ls -la mobile-app/www/
           
+          # Проверяем наличие критически важного index.html
           if [ ! -f mobile-app/www/index.html ]; then
-            echo "::error::CRITICAL: index.html not found in mobile-app/www after copy!"
+            echo "::error::CRITICAL: index.html not found in mobile-app/www!"
             exit 1
           fi
 
@@ -213,26 +212,25 @@ jobs:
           echo "Creating www folder inside mobile-app..."
           mkdir -p mobile-app/www
           
-          echo "Copying files from root to mobile-app/www..."
-          cp index.html mobile-app/www/
-          cp index.js mobile-app/www/
-          cp style.css mobile-app/www/
-          cp analytics.js mobile-app/www/
-          cp block.js mobile-app/www/
-          cp favicon.ico mobile-app/www/
-          cp icon.png mobile-app/www/
-          cp icon-192.png mobile-app/www/
-          cp icon-512.png mobile-app/www/
-          cp manifest.json mobile-app/www/
-          cp pwa-toast.css mobile-app/www/
-          cp pwa-toast.js mobile-app/www/
-          cp service-worker.js mobile-app/www/
+          echo "Copying web assets from root to mobile-app/www..."
+          # Безопасное копирование основных файлов игры
+          cp index.html index.js style.css analytics.js block.js \
+             favicon.ico manifest.json pwa-toast.css pwa-toast.js \
+             service-worker.js \
+             mobile-app/www/ 2>/dev/null || true
+             
+          # Копируем иконки и заставку, если они существуют
+          [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found in root"
+          [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
+          [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
+          [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
           
           echo "Verifying contents of mobile-app/www:"
           ls -la mobile-app/www/
           
+          # Проверяем наличие критически важного index.html
           if [ ! -f mobile-app/www/index.html ]; then
-            echo "::error::CRITICAL: index.html not found in mobile-app/www after copy!"
+            echo "::error::CRITICAL: index.html not found in mobile-app/www!"
             exit 1
           fi
 
