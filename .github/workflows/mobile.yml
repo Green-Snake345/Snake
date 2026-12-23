@@ -78,7 +78,6 @@ jobs:
         working-directory: ./mobile-app
         run: |
           npm install
-          # Устанавливаем плагин App для нативного закрытия приложения
           npm install @capacitor/app
           if [ ! -d "android" ]; then
             echo "Android folder missing. Generating via npx cap add..."
@@ -92,24 +91,16 @@ jobs:
           echo "Current directory: $(pwd)"
           echo "Creating www folder inside mobile-app..."
           mkdir -p mobile-app/www
-          
-          echo "Copying web assets from root to mobile-app/www..."
-          # Безопасное копирование основных файлов игры
           cp index.html index.js style.css analytics.js block.js \
              favicon.ico manifest.json pwa-toast.css pwa-toast.js \
              service-worker.js \
              mobile-app/www/ 2>/dev/null || true
-             
-          # Копируем иконки и заставку, если они существуют
           [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found in root"
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
           [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
-          
           echo "Verifying contents of mobile-app/www:"
           ls -la mobile-app/www/
-          
-          # Проверяем наличие критически важного index.html
           if [ ! -f mobile-app/www/index.html ]; then
             echo "::error::CRITICAL: index.html not found in mobile-app/www!"
             exit 1
@@ -163,7 +154,7 @@ jobs:
           if-no-files-found: ignore
 
   build-ios:
-    runs-on: macos-latest
+    runs-on: macos-14
     env:
       HAS_IOS_CERT: ${{ secrets.IOS_CERTIFICATE_P12 != '' }}
     steps:
@@ -193,54 +184,54 @@ jobs:
 
           printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
 
-      - name: Install deps and Generate iOS Platform
+      - name: Prepare Web Assets for Mobile
+        run: |
+          echo "Current directory: $(pwd)"
+          echo "Creating www folder inside mobile-app..."
+          mkdir -p mobile-app/www
+          cp index.html index.js style.css analytics.js block.js \
+             favicon.ico manifest.json pwa-toast.css pwa-toast.js \
+             service-worker.js \
+             mobile-app/www/ 2>/dev/null || true
+          [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found in root"
+          [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
+          [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
+          [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
+          echo "Verifying contents of mobile-app/www:"
+          ls -la mobile-app/www/
+          if [ ! -f mobile-app/www/index.html ]; then
+            echo "::error::CRITICAL: index.html not found in mobile-app/www!"
+            exit 1
+          fi
+
+      - name: Install deps
         working-directory: ./mobile-app
         run: |
           npm install
-          # Устанавливаем плагин App для нативного закрытия приложения
           npm install @capacitor/app
+
+      - name: Ensure CocoaPods
+        run: |
+          if ! command -v pod >/dev/null 2>&1; then
+            sudo gem install cocoapods
+          fi
+          pod --version
+          pod repo update
+
+      - name: Generate and Sync iOS Platform
+        working-directory: ./mobile-app
+        run: |
           if [ ! -d "ios" ]; then
             echo "iOS folder missing. Generating via npx cap add..."
             npx cap add ios
           else
             echo "iOS folder found."
           fi
+          npx cap sync ios
 
-      - name: Prepare Web Assets for Mobile
-        run: |
-          echo "Current directory: $(pwd)"
-          echo "Creating www folder inside mobile-app..."
-          mkdir -p mobile-app/www
-          
-          echo "Copying web assets from root to mobile-app/www..."
-          # Безопасное копирование основных файлов игры
-          cp index.html index.js style.css analytics.js block.js \
-             favicon.ico manifest.json pwa-toast.css pwa-toast.js \
-             service-worker.js \
-             mobile-app/www/ 2>/dev/null || true
-             
-          # Копируем иконки и заставку, если они существуют
-          [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found in root"
-          [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
-          [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
-          [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
-          
-          echo "Verifying contents of mobile-app/www:"
-          ls -la mobile-app/www/
-          
-          # Проверяем наличие критически важного index.html
-          if [ ! -f mobile-app/www/index.html ]; then
-            echo "::error::CRITICAL: index.html not found in mobile-app/www!"
-            exit 1
-          fi
-
-      - name: Install CocoaPods for iOS
+      - name: Pod install
         working-directory: ./mobile-app/ios/App
         run: pod install
-
-      - name: Sync web + Capacitor (ios)
-        working-directory: ./mobile-app
-        run: npx cap sync ios
 
       - name: Import signing certificate
         if: env.HAS_IOS_CERT == 'true'
@@ -264,6 +255,24 @@ jobs:
         if: env.HAS_IOS_CERT == 'true'
         working-directory: ./mobile-app/ios/App
         run: |
+          if [ ! -f ExportOptions.plist ]; then
+            cat > ExportOptions.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>compileBitcode</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+          fi
           xcodebuild -workspace App.xcworkspace \
             -scheme App \
             -configuration Release \
@@ -277,7 +286,7 @@ jobs:
           mkdir -p ../../out
           cp build/ipa/*.ipa ../../out/snake-ios.ipa || true
 
-      - name: Fallback compile check (без сертификатов)
+      - name: Fallback compile check
         if: env.HAS_IOS_CERT != 'true'
         working-directory: ./mobile-app/ios/App
         run: |
@@ -286,7 +295,15 @@ jobs:
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath $PWD/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             build
+          mkdir -p ../../out
+          APP_PATH=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -n1)
+          if [ -n "$APP_PATH" ]; then
+            ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" ../../out/snake-ios-simulator.zip
+          fi
 
       - name: Upload iOS
         if: always()
