@@ -65,7 +65,6 @@ jobs:
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
           [ -f splash.png ] && cp splash.png mobile-app/www/ || true
-          ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
             exit 1
@@ -75,7 +74,7 @@ jobs:
         working-directory: ./mobile-app
         run: |
           npm install
-          npm install @capacitor/app @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/android
           if [ ! -d "android" ]; then
             npx cap add android
           fi
@@ -140,7 +139,7 @@ jobs:
           if-no-files-found: ignore
 
   build-ios:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       HAS_IOS_CERT: ${{ secrets.IOS_CERTIFICATE_P12 != '' }}
@@ -151,7 +150,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Prepare Web Assets for Mobile
+      - name: Prepare Web Assets and Capacitor config
         run: |
           mkdir -p mobile-app/www
           cp index.html index.js style.css analytics.js block.js \
@@ -162,17 +161,25 @@ jobs:
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
           [ -f splash.png ] && cp splash.png mobile-app/www/ || true
-          ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
             exit 1
+          fi
+          if [ ! -f mobile-app/capacitor.config.json ] && [ ! -f mobile-app/capacitor.config.ts ]; then
+            cat > mobile-app/capacitor.config.json <<'EOF'
+          {
+            "appId": "com.greensnake.snake",
+            "appName": "Snake",
+            "webDir": "www"
+          }
+          EOF
           fi
 
       - name: Install deps
         working-directory: ./mobile-app
         run: |
           npm install
-          npm install @capacitor/app @capacitor/ios
+          npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/ios
 
       - name: Ensure CocoaPods
         run: |
@@ -269,7 +276,12 @@ jobs:
         if: env.HAS_IOS_CERT != 'true'
         working-directory: ./mobile-app/ios/App
         run: |
-          xcodebuild -workspace App.xcworkspace \
+          if [ -d App.xcworkspace ]; then
+            TARGET_ARG="-workspace App.xcworkspace"
+          else
+            TARGET_ARG="-project App.xcodeproj"
+          fi
+          xcodebuild $TARGET_ARG \
             -scheme App \
             -configuration Debug \
             -sdk iphonesimulator \
