@@ -74,22 +74,8 @@ jobs:
 
           printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
 
-      - name: Install deps and Generate Android Platform
-        working-directory: ./mobile-app
-        run: |
-          npm install
-          npm install @capacitor/app
-          if [ ! -d "android" ]; then
-            echo "Android folder missing. Generating via npx cap add..."
-            npx cap add android
-          else
-            echo "Android folder found."
-          fi
-
       - name: Prepare Web Assets for Mobile
         run: |
-          echo "Current directory: $(pwd)"
-          echo "Creating www folder inside mobile-app..."
           mkdir -p mobile-app/www
           cp index.html index.js style.css analytics.js block.js \
              favicon.ico manifest.json pwa-toast.css pwa-toast.js \
@@ -99,16 +85,21 @@ jobs:
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
           [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
-          echo "Verifying contents of mobile-app/www:"
           ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "::error::CRITICAL: index.html not found in mobile-app/www!"
             exit 1
           fi
 
-      - name: Sync web + Capacitor (android)
+      - name: Install deps and Generate Android Platform
         working-directory: ./mobile-app
-        run: npx cap sync android
+        run: |
+          npm install
+          npm install @capacitor/app @capacitor/android
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
 
       - name: Decode keystore
         if: env.HAS_ANDROID_KEYSTORE == 'true'
@@ -154,6 +145,7 @@ jobs:
           if-no-files-found: ignore
 
   build-ios:
+    if: vars.DISABLE_IOS_BUILD != 'true'
     runs-on: macos-14
     env:
       HAS_IOS_CERT: ${{ secrets.IOS_CERTIFICATE_P12 != '' }}
@@ -164,7 +156,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Set version from tag
+      - name: Write version.json
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#mobile-v}"
@@ -172,22 +164,10 @@ jobs:
             VERSION="0.0.0"
           fi
           CODE="${{ github.run_number }}"
-
-          IOS_PROJECT="mobile-app/ios/App/App.xcodeproj/project.pbxproj"
-          if [ -f "$IOS_PROJECT" ]; then
-            sed -i '' "s/MARKETING_VERSION = .*;/MARKETING_VERSION = $VERSION;/g" "$IOS_PROJECT"
-            sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $CODE;/g" "$IOS_PROJECT"
-            echo "iOS version updated to $VERSION ($CODE)"
-          else
-            echo "::warning::File $IOS_PROJECT not found. Skipping version update."
-          fi
-
           printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
 
       - name: Prepare Web Assets for Mobile
         run: |
-          echo "Current directory: $(pwd)"
-          echo "Creating www folder inside mobile-app..."
           mkdir -p mobile-app/www
           cp index.html index.js style.css analytics.js block.js \
              favicon.ico manifest.json pwa-toast.css pwa-toast.js \
@@ -197,7 +177,6 @@ jobs:
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
           [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
-          echo "Verifying contents of mobile-app/www:"
           ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "::error::CRITICAL: index.html not found in mobile-app/www!"
@@ -208,7 +187,7 @@ jobs:
         working-directory: ./mobile-app
         run: |
           npm install
-          npm install @capacitor/app
+          npm install @capacitor/app @capacitor/ios
 
       - name: Ensure CocoaPods
         run: |
@@ -216,18 +195,32 @@ jobs:
             sudo gem install cocoapods
           fi
           pod --version
-          pod repo update
 
       - name: Generate and Sync iOS Platform
         working-directory: ./mobile-app
         run: |
           if [ ! -d "ios" ]; then
-            echo "iOS folder missing. Generating via npx cap add..."
             npx cap add ios
-          else
-            echo "iOS folder found."
           fi
           npx cap sync ios
+
+      - name: Update iOS version
+        shell: bash
+        working-directory: ./mobile-app
+        run: |
+          VERSION="${GITHUB_REF_NAME#mobile-v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
+            VERSION="0.0.0"
+          fi
+          CODE="${{ github.run_number }}"
+          IOS_PROJECT="ios/App/App.xcodeproj/project.pbxproj"
+          if [ -f "$IOS_PROJECT" ]; then
+            sed -i '' "s/MARKETING_VERSION = .*;/MARKETING_VERSION = $VERSION;/g" "$IOS_PROJECT"
+            sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $CODE;/g" "$IOS_PROJECT"
+            echo "iOS version updated to $VERSION ($CODE)"
+          else
+            echo "::warning::File $IOS_PROJECT not found."
+          fi
 
       - name: Pod install
         working-directory: ./mobile-app/ios/App
@@ -315,7 +308,7 @@ jobs:
 
   release-mobile:
     needs: [build-android, build-ios]
-    if: startsWith(github.ref, 'refs/tags/mobile-v')
+    if: always() && startsWith(github.ref, 'refs/tags/mobile-v') && needs.build-android.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -325,9 +318,10 @@ jobs:
           merge-multiple: true
 
       - name: List artifacts
-        run: ls -la dist
+        run: ls -la dist || true
 
       - name: Create Mobile Release
+        if: hashFiles('dist/*') != ''
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
