@@ -123,9 +123,10 @@ jobs:
 
       - name: Prepare Flatpak files
         run: |
-          mkdir -p flatpak
+          mkdir -p flatpak electron-app/build
+
           BIN=$(find electron-app/dist/linux-unpacked -maxdepth 1 -type f -executable \
-                -not -name 'chrome*' -not -name '*.so*' -printf '%f\n' | head -n1)
+                -not -name 'chrome*' -not -name '*.so*' -not -name 'vk_swiftshader*' -printf '%f\n' | head -n1)
           echo "Detected binary: $BIN"
           if [ -z "$BIN" ]; then
             echo "ERROR: could not detect Electron binary in linux-unpacked" >&2
@@ -133,11 +134,36 @@ jobs:
           fi
 
           cat > flatpak/snake.sh <<EOF
-          #!/bin/sh
           export TMPDIR="\${XDG_RUNTIME_DIR}/app/\${FLATPAK_ID}"
           exec zypak-wrapper /app/main/${BIN} "\$@"
           EOF
           chmod +x flatpak/snake.sh
+
+          ICON=$(find . -maxdepth 4 -type f -iname '*icon*.png' \
+                 -not -path '*/node_modules/*' -not -path '*/dist/*' -not -path './.git/*' \
+                 2>/dev/null | head -n1)
+          if [ -n "$ICON" ]; then
+            echo "Using icon: $ICON"
+            if [ "$ICON" != "electron-app/build/icon.png" ] && [ "$ICON" != "./electron-app/build/icon.png" ]; then
+              cp -f "$ICON" electron-app/build/icon.png
+            fi
+            cp -f "$ICON" flatpak/icon.png
+          else
+            echo "No icon.png found, generating fallback 512x512 PNG"
+            python3 - <<'PY'
+          import struct, zlib
+          w = h = 512
+          def chunk(tag, data):
+              return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+          raw = b''.join(b'\x00' + b'\x2e\x7d\x32' * w for _ in range(h))
+          png = (b'\x89PNG\r\n\x1a\n'
+                 + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+                 + chunk(b'IDAT', zlib.compress(raw))
+                 + chunk(b'IEND', b''))
+          open('electron-app/build/icon.png', 'wb').write(png)
+          open('flatpak/icon.png', 'wb').write(png)
+          PY
+          fi
 
           cat > flatpak/org.zmeika.Snake.desktop <<'EOF'
           [Desktop Entry]
