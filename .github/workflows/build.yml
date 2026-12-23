@@ -99,8 +99,17 @@ jobs:
             libx11-xcb1 libxtst6 libnotify4 \
             rpm \
             libarchive-tools \
-            zstd
+            zstd \
+            flatpak flatpak-builder
           sudo snap install snapcraft --classic
+
+      - name: Install Flatpak runtimes
+        run: |
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub \
+            org.freedesktop.Platform//24.08 \
+            org.freedesktop.Sdk//24.08 \
+            org.electronjs.Electron2.BaseApp//24.08
 
       - name: Install dependencies
         working-directory: ./electron-app
@@ -111,6 +120,14 @@ jobs:
         run: npm run build:linux
         env:
           SNAPCRAFT_BUILD_ENVIRONMENT: host
+
+      - name: Build Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: snake.flatpak
+          manifest-path: flatpak/org.zmeika.Snake.yml
+          cache-key: flatpak-${{ hashFiles('flatpak/**') }}
+          verbose: true
 
       - name: Upload Linux
         if: always()
@@ -125,6 +142,7 @@ jobs:
             electron-app/dist/*.snap
             electron-app/dist/*.tar.gz
             electron-app/dist/latest*.yml
+            snake.flatpak
           if-no-files-found: ignore
 
   build-macos:
