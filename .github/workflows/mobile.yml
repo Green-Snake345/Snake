@@ -30,7 +30,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK (Force Update)
+      - name: Setup Android SDK
         run: |
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
           unzip -q /tmp/cmdline-tools.zip -d /tmp/android-sdk
@@ -54,26 +54,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Set version from tag
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME#mobile-v}"
-          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
-            VERSION="0.0.0"
-          fi
-          CODE="${{ github.run_number }}"
-
-          ANDROID_GRADLE="mobile-app/android/app/build.gradle"
-          if [ -f "$ANDROID_GRADLE" ]; then
-            sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" "$ANDROID_GRADLE"
-            sed -i "s/versionCode [0-9]*/versionCode $CODE/" "$ANDROID_GRADLE"
-            echo "Android version updated to $VERSION ($CODE)"
-          else
-            echo "::warning::File $ANDROID_GRADLE not found. Skipping version update."
-          fi
-
-          printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
-
       - name: Prepare Web Assets for Mobile
         run: |
           mkdir -p mobile-app/www
@@ -81,7 +61,7 @@ jobs:
              favicon.ico manifest.json pwa-toast.css pwa-toast.js \
              service-worker.js \
              mobile-app/www/ 2>/dev/null || true
-          [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found in root"
+          [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found"
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
           [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
@@ -100,6 +80,24 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Update Android version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#mobile-v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
+            VERSION="0.0.0"
+          fi
+          CODE="${{ github.run_number }}"
+          ANDROID_GRADLE="mobile-app/android/app/build.gradle"
+          if [ -f "$ANDROID_GRADLE" ]; then
+            sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" "$ANDROID_GRADLE"
+            sed -i "s/versionCode [0-9]*/versionCode $CODE/" "$ANDROID_GRADLE"
+            echo "Android version updated to $VERSION ($CODE)"
+          else
+            echo "::warning::File $ANDROID_GRADLE not found."
+          fi
+          printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
 
       - name: Decode keystore
         if: env.HAS_ANDROID_KEYSTORE == 'true'
@@ -145,7 +143,7 @@ jobs:
           if-no-files-found: ignore
 
   build-ios:
-    if: vars.DISABLE_IOS_BUILD != 'true'
+    if: vars.ENABLE_IOS_BUILD == 'true'
     runs-on: macos-14
     env:
       HAS_IOS_CERT: ${{ secrets.IOS_CERTIFICATE_P12 != '' }}
@@ -156,16 +154,6 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Write version.json
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME#mobile-v}"
-          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
-            VERSION="0.0.0"
-          fi
-          CODE="${{ github.run_number }}"
-          printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
-
       - name: Prepare Web Assets for Mobile
         run: |
           mkdir -p mobile-app/www
@@ -173,7 +161,7 @@ jobs:
              favicon.ico manifest.json pwa-toast.css pwa-toast.js \
              service-worker.js \
              mobile-app/www/ 2>/dev/null || true
-          [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found in root"
+          [ -f icon.png ] && cp icon.png mobile-app/www/ || echo "Warning: icon.png not found"
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || echo "Warning: icon-192.png not found"
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || echo "Warning: icon-512.png not found"
           [ -f splash.png ] && cp splash.png mobile-app/www/ || echo "Warning: splash.png not found"
@@ -221,10 +209,14 @@ jobs:
           else
             echo "::warning::File $IOS_PROJECT not found."
           fi
+          printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
 
       - name: Pod install
         working-directory: ./mobile-app/ios/App
-        run: pod install
+        run: |
+          if [ -f Podfile ]; then
+            pod install
+          fi
 
       - name: Import signing certificate
         if: env.HAS_IOS_CERT == 'true'
