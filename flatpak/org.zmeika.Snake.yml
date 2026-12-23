@@ -36,4 +36,4 @@ modules:
       - type: file
         path: org.zmeika.Snake.metainfo.xml
       - type: file
-        path: ../electron-app/build/icon.png
+        path: icon.png
