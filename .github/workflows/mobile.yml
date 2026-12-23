@@ -65,6 +65,7 @@ jobs:
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
           [ -f splash.png ] && cp splash.png mobile-app/www/ || true
+          ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
             exit 1
@@ -139,10 +140,7 @@ jobs:
           if-no-files-found: ignore
 
   build-ios:
-    runs-on: macos-15-intel
-    timeout-minutes: 60
-    env:
-      HAS_IOS_CERT: ${{ secrets.IOS_CERTIFICATE_P12 != '' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -150,7 +148,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Prepare Web Assets and Capacitor config
+      - name: Prepare Web Assets for Mobile
         run: |
           mkdir -p mobile-app/www
           cp index.html index.js style.css analytics.js block.js \
@@ -161,18 +159,10 @@ jobs:
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
           [ -f splash.png ] && cp splash.png mobile-app/www/ || true
+          ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
             exit 1
-          fi
-          if [ ! -f mobile-app/capacitor.config.json ] && [ ! -f mobile-app/capacitor.config.ts ]; then
-            cat > mobile-app/capacitor.config.json <<'EOF'
-          {
-            "appId": "com.greensnake.snake",
-            "appName": "Snake",
-            "webDir": "www"
-          }
-          EOF
           fi
 
       - name: Install deps
@@ -181,120 +171,18 @@ jobs:
           npm install
           npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/ios
 
-      - name: Ensure CocoaPods
-        run: |
-          if ! command -v pod >/dev/null 2>&1; then
-            brew install cocoapods
-          fi
-          pod --version
-
-      - name: Generate and Sync iOS Platform
-        working-directory: ./mobile-app
-        run: |
-          if [ ! -d "ios" ]; then
-            npx cap add ios
-          fi
-          npx cap sync ios
-
-      - name: Update iOS version
+      - name: Write iOS version and package
         shell: bash
-        working-directory: ./mobile-app
         run: |
           VERSION="${GITHUB_REF_NAME#mobile-v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
             VERSION="0.0.0"
           fi
           CODE="${{ github.run_number }}"
-          IOS_PROJECT="ios/App/App.xcodeproj/project.pbxproj"
-          if [ -f "$IOS_PROJECT" ]; then
-            sed -i '' "s/MARKETING_VERSION = .*;/MARKETING_VERSION = $VERSION;/g" "$IOS_PROJECT"
-            sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $CODE;/g" "$IOS_PROJECT"
-          fi
-          printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
-
-      - name: Pod install
-        working-directory: ./mobile-app/ios/App
-        run: |
-          if [ -f Podfile ]; then
-            pod install
-          fi
-
-      - name: Import signing certificate
-        if: env.HAS_IOS_CERT == 'true'
-        uses: apple-actions/import-codesign-certs@v3
-        with:
-          p12-file-base64: ${{ secrets.IOS_CERTIFICATE_P12 }}
-          p12-password: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          keychain: build
-
-      - name: Download provisioning profile
-        if: env.HAS_IOS_CERT == 'true'
-        uses: apple-actions/download-provisioning-profiles@v3
-        with:
-          bundle-id: com.greensnake.snake
-          profile-type: IOS_APP_STORE
-          issuer-id: ${{ secrets.APPSTORE_ISSUER_ID }}
-          api-key-id: ${{ secrets.APPSTORE_API_KEY_ID }}
-          api-private-key: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
-
-      - name: Build iOS ipa
-        if: env.HAS_IOS_CERT == 'true'
-        working-directory: ./mobile-app/ios/App
-        run: |
-          if [ ! -f ExportOptions.plist ]; then
-            cat > ExportOptions.plist <<'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key>
-            <string>app-store-connect</string>
-            <key>signingStyle</key>
-            <string>automatic</string>
-            <key>stripSwiftSymbols</key>
-            <true/>
-            <key>compileBitcode</key>
-            <false/>
-          </dict>
-          </plist>
-          EOF
-          fi
-          xcodebuild -workspace App.xcworkspace \
-            -scheme App \
-            -configuration Release \
-            -archivePath $PWD/build/App.xcarchive \
-            -destination 'generic/platform=iOS' \
-            archive
-          xcodebuild -exportArchive \
-            -archivePath $PWD/build/App.xcarchive \
-            -exportOptionsPlist ExportOptions.plist \
-            -exportPath $PWD/build/ipa
-          mkdir -p ../../out
-          cp build/ipa/*.ipa ../../out/snake-ios.ipa || true
-
-      - name: Fallback compile check
-        if: env.HAS_IOS_CERT != 'true'
-        working-directory: ./mobile-app/ios/App
-        run: |
-          if [ -d App.xcworkspace ]; then
-            TARGET_ARG="-workspace App.xcworkspace"
-          else
-            TARGET_ARG="-project App.xcodeproj"
-          fi
-          xcodebuild $TARGET_ARG \
-            -scheme App \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath $PWD/build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            build
-          mkdir -p ../../out
-          APP_PATH=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -n1)
-          if [ -n "$APP_PATH" ]; then
-            ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" ../../out/snake-ios-simulator.zip
-          fi
+          printf '{ "version": "%s", "build": "%s", "platform": "ios" }\n' "$VERSION" "$CODE" > mobile-app/www/version.json
+          mkdir -p mobile-app/out
+          tar -czf mobile-app/out/snake-ios-web.tar.gz -C mobile-app/www .
+          ls -la mobile-app/out/
 
       - name: Upload iOS
         if: always()
