@@ -316,7 +316,7 @@ var ui = {
   questsList:      el('quests-list')
 };
 
-function isElectron() {
+function isElectronQuit() {
   return typeof window.electronAPI !== 'undefined' && 
          typeof window.electronAPI.quit === 'function';
 }
