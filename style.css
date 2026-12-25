@@ -1849,3 +1849,142 @@ input[type="range"]:focus {
     animation: none;
   }
 }
+
+body.theme-light .hud {
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(0, 0, 0, .08);
+}
+
+body.theme-light .hud-item {
+  color: #5c6270;
+}
+
+body.theme-light .hud-item b {
+  color: #14161c;
+}
+
+body.theme-light .direction-btn {
+  background: linear-gradient(145deg, #ffffff, #e8ebf2);
+  color: #1a1a1d;
+  border-color: rgba(0, 0, 0, .14);
+}
+
+body.theme-light .direction-btn:active,
+body.theme-light .direction-btn.pressed {
+  background: linear-gradient(145deg, var(--accent), #00a98f);
+  color: #061313;
+}
+
+body.theme-light .btn-secondary,
+body.theme-light .btn-small,
+body.theme-light select {
+  border-color: rgba(0, 0, 0, .12);
+}
+
+body.theme-light .btn-secondary:hover,
+body.theme-light .btn-small:hover {
+  background: #e3e6ec;
+}
+
+body.theme-light .shop-item {
+  background: rgba(255, 255, 255, .5);
+  border-color: rgba(0, 0, 0, .1);
+}
+
+body.theme-light .leaderboard li {
+  border-bottom-color: rgba(0, 0, 0, .08);
+}
+
+body.theme-light canvas {
+  border-color: rgba(0, 0, 0, .12);
+}
+
+.overlay .end-stats p {
+  color: #b8bcc8;
+}
+
+.overlay .end-stats b {
+  color: #ffffff;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+body {
+  height: 100dvh;
+  min-height: 100dvh;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@supports not (height: 100dvh) {
+  body {
+    height: 100vh;
+  }
+}
+
+input,
+textarea,
+select {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+button,
+.btn,
+.btn-small,
+.direction-btn,
+.skin-option,
+.shop-item,
+.shop-btn,
+.key-bind-button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+.menu-screen,
+.shop-items {
+  overscroll-behavior: contain;
+}
+
+button,
+select,
+input,
+textarea {
+  font-family: inherit;
+}
+
+body.performance-performance {
+  animation: none !important;
+}
+
+body.performance-performance::before,
+body.performance-performance::after {
+  display: none;
+}
+
+body.performance-performance .menu-screen,
+body.performance-performance .hud {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.performance-performance #btn-install-pwa,
+body.performance-performance #btn-install-pwa::before {
+  animation: none !important;
+}
+
+body.performance-performance .skin-option .dot.rainbow-dot,
+body.performance-performance .skin-option .dot.flame-dot,
+body.performance-performance .shop-dot.rainbow-dot,
+body.performance-performance .shop-dot.flame-dot {
+  animation: none !important;
+}
