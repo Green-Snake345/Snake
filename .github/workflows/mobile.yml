@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: mobile-app/package-lock.json
 
       - uses: actions/setup-java@v4
         with:
@@ -59,8 +61,10 @@ jobs:
           mkdir -p mobile-app/www
           cp index.html index.js style.css analytics.js block.js \
              favicon.ico manifest.json pwa-toast.css pwa-toast.js \
-             service-worker.js \
+             service-worker.js register-sw.js pwa-update.js \
+             capacitor-bridge.js \
              mobile-app/www/ 2>/dev/null || true
+          [ -f track.js ] && cp track.js mobile-app/www/ || true
           [ -f icon.png ] && cp icon.png mobile-app/www/ || true
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
@@ -75,7 +79,34 @@ jobs:
         working-directory: ./mobile-app
         run: |
           npm install
-          npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/android \
+            @capacitor/haptics @capacitor/status-bar @capacitor/splash-screen \
+            @capacitor/screen-orientation @capacitor/device
+          if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
+            cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.greensnake.snake",
+            "appName": "Змейка",
+            "webDir": "www",
+            "server": { "androidScheme": "https" },
+            "android": { "allowMixedContent": false, "backgroundColor": "#0b1020" },
+            "plugins": {
+              "SplashScreen": {
+                "launchShowDuration": 600,
+                "launchAutoHide": true,
+                "backgroundColor": "#0b1020",
+                "showSpinner": false,
+                "fadeOutAnimation": true
+              },
+              "StatusBar": {
+                "style": "DARK",
+                "backgroundColor": "#0b1020",
+                "overlaysWebView": true
+              }
+            }
+          }
+          EOF
+          fi
           if [ ! -d "android" ]; then
             npx cap add android
           fi
@@ -141,57 +172,115 @@ jobs:
 
   build-ios:
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: mobile-app/package-lock.json
 
       - name: Prepare Web Assets for Mobile
         run: |
           mkdir -p mobile-app/www
           cp index.html index.js style.css analytics.js block.js \
              favicon.ico manifest.json pwa-toast.css pwa-toast.js \
-             service-worker.js \
+             service-worker.js register-sw.js pwa-update.js \
+             capacitor-bridge.js \
              mobile-app/www/ 2>/dev/null || true
+          [ -f track.js ] && cp track.js mobile-app/www/ || true
           [ -f icon.png ] && cp icon.png mobile-app/www/ || true
           [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
           [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
           [ -f splash.png ] && cp splash.png mobile-app/www/ || true
+          ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
             exit 1
           fi
 
+      - name: Ensure CocoaPods
+        run: |
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods
+          fi
+          pod --version
+
       - name: Install deps and Generate iOS Platform
         working-directory: ./mobile-app
         run: |
           npm install
-          npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/ios
+          npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/ios \
+            @capacitor/haptics @capacitor/status-bar @capacitor/splash-screen \
+            @capacitor/screen-orientation @capacitor/device
+          if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
+            cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.greensnake.snake",
+            "appName": "Змейка",
+            "webDir": "www",
+            "server": { "androidScheme": "https" },
+            "plugins": {
+              "SplashScreen": {
+                "launchShowDuration": 600,
+                "launchAutoHide": true,
+                "backgroundColor": "#0b1020",
+                "showSpinner": false,
+                "fadeOutAnimation": true
+              },
+              "StatusBar": {
+                "style": "DARK",
+                "backgroundColor": "#0b1020",
+                "overlaysWebView": true
+              }
+            }
+          }
+          EOF
+          fi
           if [ ! -d "ios" ]; then
             npx cap add ios
           fi
           npx cap sync ios
-          cd ios && pod install
+          if [ -f ios/App/Podfile ]; then
+            (cd ios/App && pod install)
+          fi
 
-      - name: Write iOS version and package
+      - name: Update iOS version
         shell: bash
+        working-directory: ./mobile-app
         run: |
           VERSION="${GITHUB_REF_NAME#mobile-v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
             VERSION="0.0.0"
           fi
           CODE="${{ github.run_number }}"
-          printf '{ "version": "%s", "build": "%s", "platform": "ios" }\n' "$VERSION" "$CODE" > mobile-app/www/version.json
+          IOS_PROJECT="ios/App/App.xcodeproj/project.pbxproj"
+          if [ -f "$IOS_PROJECT" ]; then
+            sed -i '' "s/MARKETING_VERSION = .*;/MARKETING_VERSION = $VERSION;/g" "$IOS_PROJECT"
+            sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $CODE;/g" "$IOS_PROJECT"
+          fi
+          printf '{ "version": "%s", "build": "%s", "platform": "ios" }\n' "$VERSION" "$CODE" > www/version.json
 
       - name: Build unsigned ipa
         working-directory: ./mobile-app/ios
         run: |
-          xcodebuild -workspace App/App.xcworkspace -scheme App \
-            -configuration Release -sdk iphoneos \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
-            -derivedDataPath build build
+          if [ -d App/App.xcworkspace ]; then
+            TARGET_ARG="-workspace App/App.xcworkspace"
+          else
+            TARGET_ARG="-project App/App.xcodeproj"
+          fi
+          xcodebuild $TARGET_ARG \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build \
+            build
           mkdir -p ../out Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry ../out/snake-ios-unsigned.ipa Payload
