@@ -481,7 +481,17 @@ function beep(f, d, t, v) {
 }
 
 function haptic(pattern) {
-  if (!S.vibration || !navigator.vibrate) return;
+  if (!S.vibration) return;
+
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics) {
+    var Haptics = window.Capacitor.Plugins.Haptics;
+    var heavy = Array.isArray(pattern) || (typeof pattern === 'number' && pattern > 30);
+    var mid   = typeof pattern === 'number' && pattern > 12 && pattern <= 30;
+    var style = heavy ? 'HEAVY' : (mid ? 'MEDIUM' : 'LIGHT');
+    try { Haptics.impact({ style: style }); } catch (e) {}
+    return;
+  }
+  if (!navigator.vibrate) return;
   try { navigator.vibrate(pattern); } catch (e) {}
 }
 
