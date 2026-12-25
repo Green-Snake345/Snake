@@ -25,6 +25,7 @@ body.theme-light {
   --text: #1a1a1d;
   --text-dim: #777;
   --canvas-bg: #f8f9fa;
+  --panel-border: rgba(0, 0, 0, .1);
 }
 
 * {
