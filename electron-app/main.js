@@ -64,7 +64,7 @@ function showErrorPage(win, code, desc) {
 background:#1b1b1f;color:#eee;font-family:system-ui;text-align:center">
 <div>
   <h2>Не удалось загрузить игру</h2>
-  <p>Проверьте подключение к интернету и перезапустите приложение.</p>
+  <p>Проверьте подключение к интернету и перезапустите приложение</p>
   <p style="color:#888;font-size:12px">${desc} (${code})</p>
 </div></body></html>`;
   win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
