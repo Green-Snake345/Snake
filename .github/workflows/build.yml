@@ -44,7 +44,9 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./electron-app
-        run: npm install
+        run: |
+          npm install electron@^33 @electron/rebuild@^3 --save-dev
+          npm install
 
       - name: Build Windows
         working-directory: ./electron-app
@@ -113,7 +115,9 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./electron-app
-        run: npm install
+        run: |
+          npm install electron@^33 @electron/rebuild@^3 --save-dev
+          npm install
 
       - name: Build Linux
         working-directory: ./electron-app
@@ -250,7 +254,9 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./electron-app
-        run: npm install
+        run: |
+          npm install electron@^33 @electron/rebuild@^3 --save-dev
+          npm install
 
       - name: Build macOS (unsigned)
         working-directory: ./electron-app
