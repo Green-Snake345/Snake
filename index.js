@@ -3769,6 +3769,14 @@ function runCountdown() {
   var wakeLock = null;
 
   function requestWakeLock() {
+    if (window.Capacitor && window.Capacitor.Plugins.KeepAwake) {
+      try { 
+        window.Capacitor.Plugins.KeepAwake.keepAwake(); 
+      } catch(e) {
+        console.warn('Ошибка KeepAwake:', e);
+      }
+      return;
+    }
     if (!('wakeLock' in navigator)) return;
     if (wakeLock !== null) return;
     if (!S.isRunning || S.isPaused) return;
@@ -3786,6 +3794,14 @@ function runCountdown() {
   }
 
   function releaseWakeLock() {
+    if (window.Capacitor && window.Capacitor.Plugins.KeepAwake) {
+      try { 
+        window.Capacitor.Plugins.KeepAwake.allowSleep(); 
+      } catch(e) {
+        console.warn('Ошибка KeepAwake:', e);
+      }
+      return;
+    }
     if (wakeLock !== null) {
       wakeLock.release().then(function() {
         wakeLock = null;
