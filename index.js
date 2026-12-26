@@ -3780,7 +3780,6 @@ function runCountdown() {
     if (!('wakeLock' in navigator)) return;
     if (wakeLock !== null) return;
     if (!S.isRunning || S.isPaused) return;
-
     navigator.wakeLock.request('screen').then(function(lock) {
       wakeLock = lock;
       console.log('Wake Lock активен — экран не погаснет');
@@ -3808,19 +3807,16 @@ function runCountdown() {
       }).catch(function() {});
     }
   }
-
   var originalStartGame = startGame;
   startGame = function() {
     originalStartGame();
     requestWakeLock();
   };
-
   var originalGameOver = gameOver;
   gameOver = function() {
     originalGameOver();
     releaseWakeLock();
   };
-
   document.addEventListener('visibilitychange', function() {
     if (document.visibilityState === 'visible' && S.isRunning && !S.isPaused) {
       requestWakeLock();
@@ -3828,7 +3824,6 @@ function runCountdown() {
       releaseWakeLock();
     }
   });
-
   var originalTogglePause = togglePause;
   togglePause = function() {
     originalTogglePause();
@@ -3838,7 +3833,6 @@ function runCountdown() {
       requestWakeLock();
     }
   };
-
   window.snakeWakeLock = {
     request: requestWakeLock,
     release: releaseWakeLock
