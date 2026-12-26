@@ -150,7 +150,7 @@ autoUpdater.on('update-downloaded', () => {
 });
 
 autoUpdater.on('error', (err) => {
-  console.log('AutoUpdater error:', err?.message || err);
+  console.log('Ошибка автообновления:', err?.message || err);
 });
 
 app.on('window-all-closed', () => {
