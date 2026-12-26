@@ -25,6 +25,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          # СТРОКА cache-dependency-path УДАЛЕНА ДЛЯ ИСПРАВЛЕНИЯ ОШИБКИ
 
       - uses: actions/setup-java@v4
         with:
@@ -180,6 +181,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          # СТРОКА cache-dependency-path УДАЛЕНА ДЛЯ ИСПРАВЛЕНИЯ ОШИБКИ
 
       - name: Prepare Web Assets for Mobile
         run: |
