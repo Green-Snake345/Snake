@@ -144,6 +144,20 @@ function exportSave() {
   }
 
   var blob = new Blob([json], { type: 'application/json' });
+  
+  if (window.Capacitor && window.Capacitor.Plugins.Share) {
+    var file = new File([blob], 'snake-save-' + stamp + '.json', { type: 'application/json' });
+    window.Capacitor.Plugins.Share.share({ files: [file] })
+      .then(function() {
+        showNotification('Сохранение отправлено', 'Выберите приложение для отправки', '📤');
+      })
+      .catch(function(e) {
+        console.warn('Ошибка шаринга:', e);
+        showNotification('Не удалось поделиться', 'Попробуйте ещё раз', '⚠️');
+      });
+    return;
+  }
+
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
@@ -197,7 +211,7 @@ function importSaveFromFile(file) {
     try {
       var payload = JSON.parse(String(reader.result));
       var count = applyImportedSave(payload);
-      showNotification('Сохранение загружено', 'Записей: ' + count + '. Перезагрузка…', '📂');
+      showNotification('Сохранение загружено', 'Записей: ' + count + '. Перезагрузка...', '📂');
       setTimeout(function() { location.reload(); }, 800);
     } catch (e) {
       console.warn('Ошибка импорта сохранения:', e);
