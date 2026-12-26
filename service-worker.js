@@ -1,4 +1,4 @@
-const CACHE_NAME = 'snake-v92';
+const CACHE_NAME = 'snake-v93';
 
 const FILES_TO_CACHE = [
   './index.html',
@@ -16,7 +16,6 @@ const FILES_TO_CACHE = [
   './icon-192.png',
   './icon-512.png'
 ];
-
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -27,7 +26,6 @@ self.addEventListener('install', (event) => {
   );
   self.skipWaiting();
 });
-
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -40,7 +38,6 @@ self.addEventListener('activate', (event) => {
   );
   self.clients.claim();
 });
-
 self.addEventListener('fetch', (event) => {
   if (event.request.mode === 'navigate') {
     event.respondWith(
@@ -50,14 +47,12 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-
   event.respondWith(
     caches.match(event.request)
       .then(r => r || fetch(event.request))
       .catch(() => caches.match('./index.html'))
   );
 });
-
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
