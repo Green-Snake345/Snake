@@ -974,7 +974,7 @@ function createControlSchemeSetting() {
         '<option value="arrows">Только стрелки</option>' +
         '<option value="both">Стрелки и WASD</option>' +
       '</select>' +
-      '<p class="setting-help">Кастомные клавиши из «Управление клавишами» работают всегда.</p>';
+      '<p class="setting-help">Кастомные клавиши из «Управление клавишами» работают всегда</p>';
 
     container.appendChild(setting);
     ui.controlScheme = document.getElementById('control-scheme-select');
@@ -3266,7 +3266,7 @@ function runCountdown() {
     if (!list || list.querySelector('.turbo-help')) return;
     var item = document.createElement('li');
     item.className = 'turbo-help';
-    item.innerHTML = '<b>Турбо</b> — клавиша Shift, двойной тап или кнопка ⚡; действует 2,4 сек.';
+    item.innerHTML = '<b>Турбо</b> - клавиша Shift, двойной тап или кнопка ⚡; действует 2,4 сек.';
     list.appendChild(item);
   }
 
@@ -3367,7 +3367,7 @@ function runCountdown() {
     if (!list || list.querySelector('.fullscreen-help')) return;
     var item = document.createElement('li');
     item.className = 'fullscreen-help';
-    item.innerHTML = '<b>F</b> — включить или выключить полноэкранный режим на компьютере';
+    item.innerHTML = '<b>F</b> - включить или выключить полноэкранный режим на компьютере';
     list.appendChild(item);
   }
 
@@ -3466,7 +3466,7 @@ function runCountdown() {
     if (!list || list.querySelector('.shortcuts-help')) return;
     var item = document.createElement('li');
     item.className = 'shortcuts-help';
-    item.innerHTML = '<b>P</b> — пауза, <b>R</b> — быстрый рестарт на компьютере.';
+    item.innerHTML = '<b>P</b> - пауза, <b>R</b> — быстрый рестарт на компьютере';
     list.appendChild(item);
   }
 
@@ -3708,7 +3708,7 @@ function runCountdown() {
   if (list && !list.querySelector('.gamepad-help')) {
     var item = document.createElement('li');
     item.className = 'gamepad-help';
-    item.innerHTML = '<b>Геймпад</b> — крестовина или левый стик: движение, Start: пауза, A: турбо';
+    item.innerHTML = '<b>Геймпад</b> - крестовина или левый стик: движение, Start: пауза, A: турбо';
     list.appendChild(item);
   }
 
