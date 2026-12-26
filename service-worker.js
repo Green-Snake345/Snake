@@ -1,4 +1,4 @@
-const CACHE_NAME = 'snake-v95';
+const CACHE_NAME = 'snake-v96';
 
 const FILES_TO_CACHE = [
   './index.html',
@@ -20,8 +20,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(FILES_TO_CACHE))
-      .catch((error) => {
-        console.warn('[SW] Ошибка кэширования при установке:', error);
+      .catch((e) => {
+        console.warn('[SW] Ошибка кэширования при установке:', e);
       })
   );
   self.skipWaiting();
@@ -32,8 +32,8 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
       )
-      .catch((error) => {
-        console.warn('[SW] Ошибка очистки старых кэшей:', error);
+      .catch((e) => {
+        console.warn('[SW] Ошибка очистки старых кэшей:', e);
       })
   );
   self.clients.claim();
