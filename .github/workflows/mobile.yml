@@ -81,7 +81,8 @@ jobs:
           npm install
           npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/android \
             @capacitor/haptics @capacitor/status-bar @capacitor/splash-screen \
-            @capacitor/screen-orientation @capacitor/device @capacitor-community/keep-awake
+            @capacitor/screen-orientation @capacitor/device @capacitor-community/keep-awake \
+            @capacitor/share
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             cat > capacitor.config.json <<'EOF'
           {
@@ -214,7 +215,8 @@ jobs:
           npm install
           npm install @capacitor/core @capacitor/cli @capacitor/app @capacitor/ios \
             @capacitor/haptics @capacitor/status-bar @capacitor/splash-screen \
-            @capacitor/screen-orientation @capacitor/device @capacitor-community/keep-awake
+            @capacitor/screen-orientation @capacitor/device @capacitor-community/keep-awake \
+            @capacitor/share
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             cat > capacitor.config.json <<'EOF'
           {
