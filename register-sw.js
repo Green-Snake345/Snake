@@ -9,7 +9,18 @@
     if (isCapacitor) {
         const installBtn = document.getElementById('btn-install-pwa');
         if (installBtn) installBtn.style.display = 'none';
-        console.log('PWA: запущено внутри Capacitor (Android APK) — SW и установка PWA отключены');
+        console.log('PWA: запущено внутри Capacitor — SW и установка PWA отключены');
+        return;
+    }
+
+    const isElectron =
+        typeof window.electronAPI !== 'undefined' &&
+        window.electronAPI !== null;
+
+    if (isElectron) {
+        const installBtn = document.getElementById('btn-install-pwa');
+        if (installBtn) installBtn.style.display = 'none';
+        console.log('PWA: запущено внутри Electron — SW и установка PWA отключены');
         return;
     }
 
