@@ -847,7 +847,7 @@ function applyPerformanceMode(mode) {
   var allowed = { quality: true, balanced: true, performance: true };
   if (!allowed[mode]) mode = 'balanced';
   S.performanceMode = mode;
-  document.body.classList.remove('performance-quality', 'performance-balanced', 'performance-mode');
+  document.body.classList.remove('performance-quality', 'performance-balanced', 'performance-performance');
   document.body.classList.add('performance-' + mode);
 }
 
