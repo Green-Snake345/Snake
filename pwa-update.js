@@ -31,6 +31,20 @@
   function initPwaAutoUpdate(options = {}) {
     state.options = { ...DEFAULTS, ...options };
 
+    const isCapacitor =
+      !!window.Capacitor &&
+      typeof window.Capacitor.isNativePlatform === 'function' &&
+      window.Capacitor.isNativePlatform();
+
+    const isElectron =
+      typeof window.electronAPI !== 'undefined' &&
+      window.electronAPI !== null;
+
+    if (isCapacitor || isElectron) {
+      log('Обнаружена нативная среда — автоматическое обновление PWA отключено');
+      return api;
+    }
+
     if (!('serviceWorker' in navigator)) {
       return api;
     }
