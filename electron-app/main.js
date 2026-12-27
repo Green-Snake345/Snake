@@ -1,14 +1,28 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
+const log = require('electron-log');
 
 const APP_URL = 'https://green-snake345.github.io/Snake/';
 const SAVE_FILE = 'savegame.json';
 
+autoUpdater.logger = log;
+autoUpdater.logger.transports.file.level = 'info';
+autoUpdater.autoDownload = false;
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
+
 app.setPath('userData', path.join(app.getPath('appData'), 'Snake'));
 
-autoUpdater.autoDownload = false;
+app.on('second-instance', () => {
+  const wins = BrowserWindow.getAllWindows();
+  if (wins.length) {
+    if (wins[0].isMinimized()) wins[0].restore();
+    wins[0].focus();
+  }
+});
 
 function registerIpc() {
   ipcMain.on('app-quit', () => app.quit());
@@ -44,8 +58,12 @@ function registerIpc() {
   });
 
   ipcMain.handle('save-file-dialog', async (_event, defaultName, content) => {
+    if (typeof defaultName !== 'string' || typeof content !== 'string') {
+      return { ok: false, error: 'invalid args' };
+    }
+    const safeName = path.basename(defaultName);
     const { canceled, filePath } = await dialog.showSaveDialog({
-      defaultPath: defaultName,
+      defaultPath: safeName,
       filters: [{ name: 'JSON', extensions: ['json'] }],
     });
     if (canceled || !filePath) return { ok: false };
@@ -74,19 +92,31 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
+    minWidth: 480,
+    minHeight: 360,
     title: 'Змейка',
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
+    backgroundColor: '#0b1020',
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      spellcheck: false,
     },
   });
 
+  win.once('ready-to-show', () => win.show());
   win.on('page-title-updated', (e) => e.preventDefault());
 
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith(APP_URL)) e.preventDefault();
   });
@@ -102,12 +132,16 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.greensnake.snake');
+  }
+
   registerIpc();
   createWindow();
 
   if (app.isPackaged) {
     setTimeout(() => {
-      autoUpdater.checkForUpdates().catch(err => {
+      autoUpdater.checkForUpdates().catch((err) => {
         console.log('Ошибка проверки обновлений:', err?.message || err);
       });
     }, 3000);
