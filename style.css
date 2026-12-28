@@ -563,11 +563,20 @@ transition: width .1s linear;
 background: #fff;
 }
 
-.powerup-chip.shield .timer-fill { background: #c39bf3; }
-.powerup-chip.slow .timer-fill   { background: #74b9ff; }
-.powerup-chip.magnet .timer-fill { background: #fab36c; }
-.powerup-chip.fever .timer-fill  { background: #ffd54f; }
-.powerup-chip.ghost .timer-fill  { background: #7fe9ff; }
+.powerup-chip.shield .timer-fill {
+ background: #c39bf3;
+ } 
+.powerup-chip.slow .timer-fill {
+ background: #74b9ff;
+ }
+.powerup-chip.magnet .timer-fill {
+ background: #fab36c;
+ }
+.powerup-chip.fever .timer-fill {
+ background: #ffd54f; }
+.powerup-chip.ghost .timer-fill {
+ background: #7fe9ff;
+ }
 
 .canvas-container {
   position: relative;
