@@ -25,6 +25,14 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: mobile-app/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('mobile-app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -72,6 +80,17 @@ jobs:
             echo "CRITICAL: index.html not found in mobile-app/www"
             exit 1
           fi
+
+      - name: Validate Web Assets
+        run: |
+          REQUIRED_FILES="index.html index.js style.css capacitor-bridge.js"
+          for file in $REQUIRED_FILES; do
+            if [ ! -f "mobile-app/www/$file" ]; then
+              echo "ERROR: Missing required file: $file"
+              exit 1
+            fi
+          done
+          echo "All required web assets present."
 
       - name: Install deps and Generate Android Platform
         working-directory: ./mobile-app
@@ -179,6 +198,14 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: mobile-app/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('mobile-app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
       - name: Prepare Web Assets for Mobile
         run: |
           mkdir -p mobile-app/www
@@ -198,12 +225,31 @@ jobs:
             exit 1
           fi
 
+      - name: Validate Web Assets
+        run: |
+          REQUIRED_FILES="index.html index.js style.css capacitor-bridge.js"
+          for file in $REQUIRED_FILES; do
+            if [ ! -f "mobile-app/www/$file" ]; then
+              echo "ERROR: Missing required file: $file"
+              exit 1
+            fi
+          done
+          echo "All required web assets present."
+
       - name: Ensure CocoaPods
         run: |
           if ! command -v pod >/dev/null 2>&1; then
             brew install cocoapods
           fi
           pod --version
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: mobile-app/ios/App/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('mobile-app/ios/App/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
 
       - name: Install deps and Generate iOS Platform
         working-directory: ./mobile-app
@@ -292,8 +338,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-ios
-          path: mobile-app/out/*
-          if-no-files-found: ignore
+          path: mobile-app/out/snake-ios-unsigned.ipa
+          if-no-files-found: error
 
   release-mobile:
     needs: [build-android, build-ios]
