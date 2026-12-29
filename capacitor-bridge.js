@@ -1,17 +1,39 @@
 (function () {
+    'use strict';
+
+    const Cap = window.Capacitor;
     const isCapacitor =
-        !!window.Capacitor &&
-        typeof window.Capacitor.isNativePlatform === 'function' &&
-        window.Capacitor.isNativePlatform();
+        !!Cap &&
+        typeof Cap.isNativePlatform === 'function' &&
+        Cap.isNativePlatform();
 
     if (!isCapacitor) {
         return;
     }
 
-    console.log('Capacitor: нативное окружение обнаружено');
+    function getPlugin(name) {
+        try {
+            if (typeof Cap.registerPlugin === 'function') {
+                return Cap.registerPlugin(name);
+            }
+        } catch (_) {}
+        try {
+            return Cap.Plugins && Cap.Plugins[name];
+        } catch (_) {
+            return null;
+        }
+    }
+
+    const App = getPlugin('App');
+    const ScreenOrientation = getPlugin('ScreenOrientation');
 
     const hide = (el) => {
         if (el) el.style.setProperty('display', 'none', 'important');
+    };
+    const click = (id) => {
+        const el = document.getElementById(id);
+        if (el) el.click();
+        return !!el;
     };
 
     hide(document.getElementById('btn-install-pwa'));
@@ -22,32 +44,74 @@
         exitYes.addEventListener(
             'click',
             async (e) => {
+                if (!App || typeof App.exitApp !== 'function') {
+                    return;
+                }
+                e.preventDefault();
+                e.stopImmediatePropagation();
                 try {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    const { App } = window.Capacitor.Plugins;
                     await App.exitApp();
                 } catch (err) {
-                    console.warn('exitApp failed', err);
+                    console.warn('[capacitor-bridge] exitApp failed:', err);
+                    click('btn-exit-no');
                 }
             },
             true
         );
     }
 
-    try {
-        const { App } = window.Capacitor.Plugins;
+    if (App && typeof App.addListener === 'function') {
         App.addListener('backButton', () => {
-            const gameScreen = document.getElementById('game-screen');
-            const inGame = gameScreen && !gameScreen.classList.contains('hidden');
-            if (inGame) {
-                const pauseBtn = document.getElementById('btn-pause');
-                if (pauseBtn) pauseBtn.click();
-            } else {
-                App.exitApp();
+            const menuActive = (id) => {
+                const el = document.getElementById(id);
+                return !!el && el.classList.contains('active');
+            };
+            const overlayVisible = (id) => {
+                const el = document.getElementById(id);
+                return !!el && !el.classList.contains('hidden');
+            };
+
+            if (menuActive('exit-confirm')) {
+                click('btn-exit-no');
+                return;
+            }
+
+            if (overlayVisible('game-over-overlay')) {
+                if (click('btn-back-to-menu')) return;
+            }
+
+            if (overlayVisible('pause-overlay')) {
+                if (click('btn-pause-to-menu')) return;
+            }
+
+            if (overlayVisible('game-screen')) {
+                if (click('btn-pause')) return;
+            }
+
+            const otherScreen = document.querySelector('.menu-screen.active:not(#main-menu)');
+            if (otherScreen) {
+                const backBtn = otherScreen.querySelector('[id^="btn-back-from-"]');
+                if (backBtn) {
+                    backBtn.click();
+                    return;
+                }
+            }
+
+            if (menuActive('main-menu')) {
+                if (click('btn-exit')) return;
+            }
+
+            if (typeof App.exitApp === 'function') {
+                App.exitApp().catch(() => {});
             }
         });
-    } catch (e) {
-        console.warn('Ошибка прослушивателя кнопки «Назад»', e);
+    } else {
+        console.warn('[capacitor-bridge] App plugin недоступен — backButton и exitApp отключены');
+    }
+
+    if (ScreenOrientation && typeof ScreenOrientation.lock === 'function') {
+        ScreenOrientation.lock({ orientation: 'portrait' }).catch((err) => {
+            console.warn('[capacitor-bridge] ScreenOrientation.lock failed:', err);
+        });
     }
 })();
