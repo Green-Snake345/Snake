@@ -1,6 +1,15 @@
 (function () {
     'use strict';
 
+    const isCapacitor =
+        !!window.Capacitor &&
+        typeof window.Capacitor.isNativePlatform === 'function' &&
+        window.Capacitor.isNativePlatform();
+
+    if (isCapacitor) {
+        return;
+    }
+
     const blockedCountries = new Set([
         'UA', 'US', 'FI', 'CN', 'JP', 'DE', 'ME', 'NO', 'SE', 'FR', 'BY', 'PL',
         'KZ', 'LT', 'LV', 'GB', 'ES', 'IT', 'NL', 'KR', 'TR', 'BR', 'CZ', 'HU',
