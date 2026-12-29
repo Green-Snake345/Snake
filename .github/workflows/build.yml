@@ -258,6 +258,7 @@ jobs:
 
   build-macos:
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -278,6 +279,8 @@ jobs:
           path: |
             ~/Library/Caches/electron
             ~/Library/Caches/electron-builder
+            ~/.cache/electron
+            ~/.cache/electron-builder
           key: ${{ runner.os }}-electron-${{ hashFiles('electron-app/package.json') }}
           restore-keys: |
             ${{ runner.os }}-electron-
@@ -301,6 +304,8 @@ jobs:
         run: npm run build:mac
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          ELECTRON_BUILDER_PLATFORM: darwin
+          ELECTRON_BUILDER_ARCH: x64
 
       - name: Upload macOS
         if: always()
