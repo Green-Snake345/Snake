@@ -150,7 +150,7 @@ jobs:
           cd ..
           ls -lh snake-*.tar.xz
 
-      - name: Prepare Flatpak files
+      - name: Prepare Flatpak auxiliary files
         run: |
           mkdir -p flatpak electron-app/build
 
@@ -228,40 +228,7 @@ jobs:
           </component>
           EOF
 
-          cat > flatpak/org.zmeika.Snake.yml <<'EOF'
-          app-id: org.zmeika.Snake
-          runtime: org.freedesktop.Platform
-          runtime-version: '24.08'
-          sdk: org.freedesktop.Sdk
-          base: org.electronjs.Electron2.BaseApp
-          base-version: '24.08'
-          command: snake
-          finish-args:
-            - --share=ipc
-            - --socket=x11
-            - --socket=wayland
-            - --device=dri
-            - --filesystem=home
-          modules:
-            - name: snake
-              buildsystem: simple
-              build-commands:
-                - install -D snake /app/bin/snake
-                - install -D icon.png /app/share/icons/hicolor/512x512/apps/org.zmeika.Snake.png
-                - install -D org.zmeika.Snake.desktop /app/share/applications/org.zmeika.Snake.desktop
-                - install -D org.zmeika.Snake.metainfo.xml /app/share/metainfo/org.zmeika.Snake.metainfo.xml
-              sources:
-                - type: file
-                  path: snake.sh
-                  dest-filename: snake
-                - type: file
-                  path: icon.png
-                - type: file
-                  path: org.zmeika.Snake.desktop
-                - type: file
-                  path: org.zmeika.Snake.metainfo.xml
-          EOF
-
+          echo "Flatpak preparation complete:"
           ls -la flatpak/
 
       - name: Build Flatpak
