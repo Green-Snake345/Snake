@@ -10,7 +10,7 @@
   "theme_color": "#0b1020",
   "orientation": "any",
   "lang": "ru-RU",
-  "categories": ["games", "arcade", "entertainment"],
+  "categories": ["games", "arcade", "entertainment", "puzzle"],
   "icons": [
     {
       "src": "./icon-192.png",
