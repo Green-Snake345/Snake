@@ -42,6 +42,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-electron-
 
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: electron-app/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('electron-app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
       - name: Install dependencies
         working-directory: ./electron-app
         run: |
@@ -93,6 +101,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-electron-
 
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: electron-app/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('electron-app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
       - name: Install Linux system dependencies
         run: |
           sudo apt-get update
@@ -125,9 +141,21 @@ jobs:
         env:
           SNAPCRAFT_BUILD_ENVIRONMENT: host
 
+      - name: Create tar.xz archive
+        if: success()
+        working-directory: ./electron-app
+        run: |
+          cd dist/linux-unpacked
+          tar -cJf ../snake-${{ github.ref_name }}-linux-x64.tar.xz .
+          cd ..
+          ls -lh snake-*.tar.xz
+
       - name: Prepare Flatpak files
         run: |
           mkdir -p flatpak electron-app/build
+
+          echo "Contents of linux-unpacked:"
+          ls -la electron-app/dist/linux-unpacked/
 
           BIN=$(find electron-app/dist/linux-unpacked -maxdepth 1 -type f -executable \
                 -not -name 'chrome*' -not -name '*.so*' -not -name 'vk_swiftshader*' -printf '%f\n' | head -n1)
@@ -200,6 +228,40 @@ jobs:
           </component>
           EOF
 
+          cat > flatpak/org.zmeika.Snake.yml <<'EOF'
+          app-id: org.zmeika.Snake
+          runtime: org.freedesktop.Platform
+          runtime-version: '24.08'
+          sdk: org.freedesktop.Sdk
+          base: org.electronjs.Electron2.BaseApp
+          base-version: '24.08'
+          command: snake
+          finish-args:
+            - --share=ipc
+            - --socket=x11
+            - --socket=wayland
+            - --device=dri
+            - --filesystem=home
+          modules:
+            - name: snake
+              buildsystem: simple
+              build-commands:
+                - install -D snake /app/bin/snake
+                - install -D icon.png /app/share/icons/hicolor/512x512/apps/org.zmeika.Snake.png
+                - install -D org.zmeika.Snake.desktop /app/share/applications/org.zmeika.Snake.desktop
+                - install -D org.zmeika.Snake.metainfo.xml /app/share/metainfo/org.zmeika.Snake.metainfo.xml
+              sources:
+                - type: file
+                  path: snake.sh
+                  dest-filename: snake
+                - type: file
+                  path: icon.png
+                - type: file
+                  path: org.zmeika.Snake.desktop
+                - type: file
+                  path: org.zmeika.Snake.metainfo.xml
+          EOF
+
           ls -la flatpak/
 
       - name: Build Flatpak
@@ -222,6 +284,7 @@ jobs:
             electron-app/dist/*.pacman
             electron-app/dist/*.snap
             electron-app/dist/*.tar.gz
+            electron-app/dist/*.tar.xz
             electron-app/dist/latest*.yml
             snake.flatpak
           if-no-files-found: ignore
@@ -251,6 +314,14 @@ jobs:
           key: ${{ runner.os }}-electron-${{ hashFiles('electron-app/package.json') }}
           restore-keys: |
             ${{ runner.os }}-electron-
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: electron-app/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('electron-app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
 
       - name: Install dependencies
         working-directory: ./electron-app
@@ -289,10 +360,24 @@ jobs:
       - name: List artifacts
         run: ls -la dist
 
+      - name: Generate changelog
+        id: changelog
+        run: |
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -n "$PREVIOUS_TAG" ]; then
+            CHANGELOG=$(git log --pretty=format:"- %s" $PREVIOUS_TAG..HEAD)
+          else
+            CHANGELOG=$(git log --pretty=format:"- %s" --max-count=20)
+          fi
+          echo "CHANGELOG<<EOF" >> $GITHUB_OUTPUT
+          echo "$CHANGELOG" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          body: ${{ steps.changelog.outputs.CHANGELOG }}
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
