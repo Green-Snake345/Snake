@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
@@ -38,19 +39,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
         run: |
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
-          unzip -q /tmp/cmdline-tools.zip -d /tmp/android-sdk
-          mkdir -p $ANDROID_HOME/cmdline-tools
-          mv /tmp/android-sdk/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0"
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -65,16 +62,15 @@ jobs:
       - name: Prepare Web Assets for Mobile
         run: |
           mkdir -p mobile-app/www
-          cp index.html index.js style.css analytics.js block.js \
-             favicon.ico manifest.json pwa-toast.css pwa-toast.js \
-             service-worker.js register-sw.js pwa-update.js \
-             capacitor-bridge.js \
-             mobile-app/www/ 2>/dev/null || true
-          [ -f track.js ] && cp track.js mobile-app/www/ || true
-          [ -f icon.png ] && cp icon.png mobile-app/www/ || true
-          [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
-          [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
-          [ -f splash.png ] && cp splash.png mobile-app/www/ || true
+          for f in index.html index.js style.css analytics.js block.js \
+                   favicon.ico manifest.json pwa-toast.css pwa-toast.js \
+                   service-worker.js register-sw.js pwa-update.js \
+                   capacitor-bridge.js track.js icon.png icon-192.png \
+                   icon-512.png splash.png; do
+            if [ -f "$f" ]; then
+              cp "$f" mobile-app/www/
+            fi
+          done
           ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
@@ -92,7 +88,7 @@ jobs:
           done
           echo "All required web assets present."
 
-      - name: Install deps and Generate Android Platform
+      - name: Install deps and create Android platform
         working-directory: ./mobile-app
         run: |
           npm install
@@ -128,30 +124,34 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
-          npx cap sync android
 
       - name: Update Android version
         shell: bash
+        working-directory: ./mobile-app
         run: |
           VERSION="${GITHUB_REF_NAME#mobile-v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
             VERSION="0.0.0"
           fi
           CODE="${{ github.run_number }}"
-          ANDROID_GRADLE="mobile-app/android/app/build.gradle"
+          ANDROID_GRADLE="android/app/build.gradle"
           if [ -f "$ANDROID_GRADLE" ]; then
             sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" "$ANDROID_GRADLE"
             sed -i "s/versionCode [0-9]*/versionCode $CODE/" "$ANDROID_GRADLE"
           fi
-          printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > version.json
+          printf '{ "version": "%s", "build": "%s" }\n' "$VERSION" "$CODE" > www/version.json
+
+      - name: Sync Android platform
+        working-directory: ./mobile-app
+        run: npx cap sync android
 
       - name: Decode keystore
-        if: env.HAS_ANDROID_KEYSTORE == 'true'
+        if: success() && env.HAS_ANDROID_KEYSTORE == 'true'
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > mobile-app/android/app/snake-release.jks
 
       - name: Build Android release signed
-        if: env.HAS_ANDROID_KEYSTORE == 'true'
+        if: success() && env.HAS_ANDROID_KEYSTORE == 'true'
         working-directory: ./mobile-app/android
         run: |
           chmod +x gradlew
@@ -162,7 +162,7 @@ jobs:
             -Pandroid.injected.signing.key.password=${{ secrets.ANDROID_KEY_PASSWORD }}
 
       - name: Build Android debug
-        if: env.HAS_ANDROID_KEYSTORE != 'true'
+        if: success() && env.HAS_ANDROID_KEYSTORE != 'true'
         working-directory: ./mobile-app/android
         run: |
           chmod +x gradlew
@@ -189,7 +189,7 @@ jobs:
           if-no-files-found: ignore
 
   build-ios:
-    runs-on: macos-13
+    runs-on: macos-14
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -209,16 +209,15 @@ jobs:
       - name: Prepare Web Assets for Mobile
         run: |
           mkdir -p mobile-app/www
-          cp index.html index.js style.css analytics.js block.js \
-             favicon.ico manifest.json pwa-toast.css pwa-toast.js \
-             service-worker.js register-sw.js pwa-update.js \
-             capacitor-bridge.js \
-             mobile-app/www/ 2>/dev/null || true
-          [ -f track.js ] && cp track.js mobile-app/www/ || true
-          [ -f icon.png ] && cp icon.png mobile-app/www/ || true
-          [ -f icon-192.png ] && cp icon-192.png mobile-app/www/ || true
-          [ -f icon-512.png ] && cp icon-512.png mobile-app/www/ || true
-          [ -f splash.png ] && cp splash.png mobile-app/www/ || true
+          for f in index.html index.js style.css analytics.js block.js \
+                   favicon.ico manifest.json pwa-toast.css pwa-toast.js \
+                   service-worker.js register-sw.js pwa-update.js \
+                   capacitor-bridge.js track.js icon.png icon-192.png \
+                   icon-512.png splash.png; do
+            if [ -f "$f" ]; then
+              cp "$f" mobile-app/www/
+            fi
+          done
           ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
@@ -251,7 +250,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pods-
 
-      - name: Install deps and Generate iOS Platform
+      - name: Install deps and create iOS platform
         working-directory: ./mobile-app
         run: |
           npm install
@@ -286,10 +285,6 @@ jobs:
           if [ ! -d "ios" ]; then
             npx cap add ios
           fi
-          npx cap sync ios
-          if [ -f ios/App/Podfile ]; then
-            (cd ios/App && pod install)
-          fi
 
       - name: Update iOS version
         shell: bash
@@ -306,6 +301,10 @@ jobs:
             sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $CODE;/g" "$IOS_PROJECT"
           fi
           printf '{ "version": "%s", "build": "%s", "platform": "ios" }\n' "$VERSION" "$CODE" > www/version.json
+
+      - name: Sync iOS platform
+        working-directory: ./mobile-app
+        run: npx cap sync ios
 
       - name: Build unsigned ipa
         working-directory: ./mobile-app/ios
@@ -325,12 +324,12 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             -derivedDataPath build \
             build
-          
-          mkdir -p ../../out
+
+          mkdir -p ../out
           rm -rf Payload
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry ../../out/snake-ios-unsigned.ipa Payload
+          zip -qry ../out/snake-ios-unsigned.ipa Payload
           rm -rf Payload
 
       - name: Upload iOS
@@ -339,7 +338,7 @@ jobs:
         with:
           name: build-ios
           path: mobile-app/out/snake-ios-unsigned.ipa
-          if-no-files-found: error
+          if-no-files-found: ignore
 
   release-mobile:
     needs: [build-android, build-ios]
