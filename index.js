@@ -2,7 +2,13 @@
 
 window.onerror = function(message, source, lineno, colno, error) {
   console.error('Глобальная ошибка JS:', message, '\nФайл:', source, '\nСтрока:', lineno, '\nСтолбец:', colno, '\nОшибка:', error);
-
+  
+  var isNative = window.Capacitor
+    && typeof window.Capacitor.isNativePlatform === 'function'
+    && window.Capacitor.isNativePlatform();
+  if (isNative) {
+    return;
+  }
   var n = document.createElement('div');
   n.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);' +
     'background:#ff4444;color:white;padding:12px 20px;border-radius:8px;' +
