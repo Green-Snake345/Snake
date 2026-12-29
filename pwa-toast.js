@@ -1,4 +1,9 @@
 (function () {
+  if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function'
+      && window.Capacitor.isNativePlatform()) {
+    return;
+  }
+
   const toast = document.getElementById('pwa-toast');
   const btn = document.getElementById('pwa-update-btn');
 
@@ -12,7 +17,7 @@
   window.PWAUpdate.initPwaAutoUpdate({
     debug: false,
     autoReload: false,
-    checkIntervalMs: 60 * 1000,
+    checkIntervalMs: 30 * 60 * 1000,
     checkOnVisible: true,
     onUpdateReady: () => {
       toast.classList.remove('hidden');
