@@ -20,21 +20,21 @@ jobs:
     env:
       HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
       - name: Cache node_modules
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: mobile-app/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('mobile-app/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-node-
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
@@ -59,7 +59,7 @@ jobs:
             "build-tools;34.0.0"
 
       - name: Cache Gradle
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
@@ -80,6 +80,9 @@ jobs:
               cp "$f" mobile-app/www/
             fi
           done
+          if [ -f capacitor.config.json ]; then
+            cp capacitor.config.json mobile-app/
+          fi
           ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
@@ -103,7 +106,7 @@ jobs:
           npm install
           npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/app@^6 @capacitor/android@^6 \
             @capacitor/haptics@^6 @capacitor/status-bar@^6 @capacitor/splash-screen@^6 \
-            @capacitor/screen-orientation@^6 @capacitor/device@^6 @capacitor-community/keep-awake@^5 \
+            @capacitor/screen-orientation@^6 @capacitor/device@^6 @capacitor-community/keep-awake@^6 \
             @capacitor/share@^6
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             cat > capacitor.config.json <<'EOF'
@@ -191,24 +194,24 @@ jobs:
 
       - name: Upload Android
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: build-android
           path: mobile-app/out/*
           if-no-files-found: ignore
 
   build-ios:
-    runs-on: macos-13
+    runs-on: macos-14
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
       - name: Cache node_modules
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: mobile-app/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('mobile-app/package-lock.json') }}
@@ -227,6 +230,9 @@ jobs:
               cp "$f" mobile-app/www/
             fi
           done
+          if [ -f capacitor.config.json ]; then
+            cp capacitor.config.json mobile-app/
+          fi
           ls -la mobile-app/www/
           if [ ! -f mobile-app/www/index.html ]; then
             echo "CRITICAL: index.html not found in mobile-app/www"
@@ -252,7 +258,7 @@ jobs:
           pod --version
 
       - name: Cache CocoaPods
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: mobile-app/ios/App/Pods
           key: ${{ runner.os }}-pods-${{ hashFiles('mobile-app/ios/App/Podfile.lock') }}
@@ -265,7 +271,7 @@ jobs:
           npm install
           npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/app@^6 @capacitor/ios@^6 \
             @capacitor/haptics@^6 @capacitor/status-bar@^6 @capacitor/splash-screen@^6 \
-            @capacitor/screen-orientation@^6 @capacitor/device@^6 @capacitor-community/keep-awake@^5 \
+            @capacitor/screen-orientation@^6 @capacitor/device@^6 @capacitor-community/keep-awake@^6 \
             @capacitor/share@^6
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             cat > capacitor.config.json <<'EOF'
@@ -343,7 +349,7 @@ jobs:
 
       - name: Upload iOS
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: build-ios
           path: mobile-app/out/snake-ios-unsigned.ipa
@@ -354,7 +360,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/mobile-v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v4
         with:
           path: dist
           pattern: build-*
