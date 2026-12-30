@@ -1,4 +1,4 @@
-const CACHE_NAME = 'snake-v103';
+const CACHE_NAME = 'snake-v104';
 
 const FILES_TO_CACHE = [
   './index.html',
@@ -7,6 +7,7 @@ const FILES_TO_CACHE = [
   './pwa-update.js',
   './pwa-toast.js',
   './register-sw.js',
+  './umami-loader.js'
   './index.js',
   './block.js',
   './analytics.js',
