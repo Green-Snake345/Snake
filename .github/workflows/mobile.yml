@@ -224,7 +224,7 @@ jobs:
           for f in index.html index.js style.css analytics.js block.js \
                    favicon.ico manifest.json pwa-toast.css pwa-toast.js \
                    service-worker.js register-sw.js pwa-update.js \
-                   capacitor-bridge.js track.js icon.png icon-192.png \
+                   capacitor-bridge.js umami-loader.js track.js icon.png icon-192.png \
                    icon-512.png splash.png; do
             if [ -f "$f" ]; then
               cp "$f" mobile-app/www/
