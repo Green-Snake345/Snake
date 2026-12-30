@@ -2692,6 +2692,10 @@ function gameOver() {
   spawnDeathFragments();
   spawnParticles(S.snake.x, S.snake.y, 24, '255,100,100');
 
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KeepAwake) {
+    try { window.Capacitor.Plugins.KeepAwake.allowSleep(); } catch (e) {}
+  }
+
   var isRecord = S.score > S.highScore;
   if (isRecord) {
     S.highScore = S.score;
@@ -2712,10 +2716,13 @@ function gameOver() {
   if (ui.finalEaten) ui.finalEaten.textContent = sessionEaten;
   if (ui.finalTime)  ui.finalTime.textContent = formatTime(now() - S.sessionStartTime);
   if (ui.finalCombo) ui.finalCombo.textContent = 'x' + S.maxComboThisGame;
-  if (ui.finalCoins) ui.finalCoins.textContent = '+' + S.sessionCoins + ' 🪙';
+  if (ui.finalCoins) ui.finalCoins.textContent = '+' + S.sessionCoins + ' 💰';
   if (ui.newRecord)  ui.newRecord.style.display = isRecord ? 'block' : 'none';
+
   setTimeout(function() {
-    if (screens.gameOver) screens.gameOver.classList.remove('hidden');
+    if (screens.gameOver && !S.isRunning) {
+      screens.gameOver.classList.remove('hidden');
+    }
   }, 800);
 }
 
