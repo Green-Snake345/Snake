@@ -2720,7 +2720,10 @@ function gameOver() {
   if (ui.newRecord)  ui.newRecord.style.display = isRecord ? 'block' : 'none';
 
   setTimeout(function() {
-    if (screens.gameOver && !S.isRunning) {
+    if (screens.gameOver
+        && !S.isRunning
+        && screens.game
+        && !screens.game.classList.contains('hidden')) {
       screens.gameOver.classList.remove('hidden');
     }
   }, 800);
