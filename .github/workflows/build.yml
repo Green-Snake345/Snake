@@ -17,9 +17,9 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
@@ -32,7 +32,7 @@ jobs:
           npm version --no-git-tag-version "$VERSION"
 
       - name: Cache electron-builder
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: |
             ~/AppData/Local/electron/Cache
@@ -43,7 +43,7 @@ jobs:
             ${{ runner.os }}-electron-
 
       - name: Cache node_modules
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: electron-app/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('electron-app/package-lock.json') }}
@@ -66,7 +66,7 @@ jobs:
 
       - name: Upload Windows
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: build-windows
           path: |
@@ -78,9 +78,9 @@ jobs:
   build-linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
@@ -92,7 +92,7 @@ jobs:
           npm version --no-git-tag-version "$VERSION"
 
       - name: Cache electron-builder
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: |
             ~/.cache/electron
@@ -102,7 +102,7 @@ jobs:
             ${{ runner.os }}-electron-
 
       - name: Cache node_modules
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: electron-app/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('electron-app/package-lock.json') }}
@@ -236,12 +236,12 @@ jobs:
         with:
           bundle: snake.flatpak
           manifest-path: flatpak/org.zmeika.Snake.yml
-          cache-key: flatpak-${{ hashFiles('flatpak/**') }}
+          cache-key: flatpak-${{ hashFiles('flatpak/org.zmeika.Snake.yml', 'electron-app/package-lock.json') }}
           verbose: true
 
       - name: Upload Linux
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: build-linux
           path: |
@@ -257,12 +257,12 @@ jobs:
           if-no-files-found: ignore
 
   build-macos:
-    runs-on: macos-13
+    runs-on: macos-14
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
@@ -274,7 +274,7 @@ jobs:
           npm version --no-git-tag-version "$VERSION"
 
       - name: Cache electron-builder
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: |
             ~/Library/Caches/electron
@@ -286,7 +286,7 @@ jobs:
             ${{ runner.os }}-electron-
 
       - name: Cache node_modules
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: electron-app/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('electron-app/package-lock.json') }}
@@ -309,7 +309,7 @@ jobs:
 
       - name: Upload macOS
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: build-macos
           path: |
@@ -323,7 +323,11 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
         with:
           path: dist
           pattern: build-*
