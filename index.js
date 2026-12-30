@@ -9,6 +9,11 @@ window.onerror = function(message, source, lineno, colno, error) {
   if (isNative) {
     return;
   }
+
+  if (source && window.location && source.indexOf(window.location.origin) !== 0) {
+    return;
+  }
+  
   var n = document.createElement('div');
   n.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);' +
     'background:#ff4444;color:white;padding:12px 20px;border-radius:8px;' +
