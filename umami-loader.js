@@ -14,6 +14,12 @@
   var UMAMI_ID   = 'ef869392-6032-419f-a819-5d05801f5f42';
   var UMAMI_HOST = 'https://cloud.umami.is';
 
+  function debugLog(message) {
+    if (typeof console.debug === 'function') {
+      console.debug('[Umami]', message);
+    }
+  }
+
   function inject(src, hostUrl) {
     var s = document.createElement('script');
     s.async = true;
@@ -21,7 +27,7 @@
     s.setAttribute('data-website-id', UMAMI_ID);
     if (hostUrl) s.setAttribute('data-host-url', hostUrl);
     s.onerror = function () {
-      console.warn('Ошибка загрузки скрипта Umami');
+      debugLog('скрипт не загрузился, аналитика пропущена');
     };
     document.head.appendChild(s);
   }
@@ -44,9 +50,6 @@
       inject(blobUrl, UMAMI_HOST);
     })
     .catch(function (e) {
-      if (e && e.name === 'TypeError') {
-        inject(UMAMI_URL, UMAMI_HOST);
-      }
-      console.warn('Umami пропущено:', (e && e.message) ? e.message : e);
+      debugLog('пропущено: ' + ((e && e.message) ? e.message : e));
     });
 })();
