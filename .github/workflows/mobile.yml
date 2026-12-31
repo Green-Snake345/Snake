@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mobile-release-\${{ github.ref }}
+  group: mobile-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      HAS_ANDROID_KEYSTORE: \${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -32,26 +32,26 @@ jobs:
           path: mobile-app/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('mobile-app/package-lock.json') }}
           restore-keys: |
-            \${{ runner.os }}-node-
+            ${{ runner.os }}-node-
 
       - uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
       - name: Setup Android SDK
         run: |
           ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           export ANDROID_SDK_ROOT
-          export ANDROID_HOME="\$ANDROID_SDK_ROOT"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
 
-          SDKMANAGER="\$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "\$SDKMANAGER" ]; then
-            SDKMANAGER="\$(command -v sdkmanager)"
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
           fi
 
-          echo "Using sdkmanager: \$SDKMANAGER"
-          "\$SDKMANAGER" --version
+          echo "Using sdkmanager: $SDKMANAGER"
+          "$SDKMANAGER" --version
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_SDK_ROOT" --licenses || true
           "$SDKMANAGER" --sdk_root="$ANDROID_SDK_ROOT" \
             "platform-tools" \
@@ -66,7 +66,7 @@ jobs:
             ~/.gradle/wrapper
           key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: |
-            \${{ runner.os }}-gradle-
+            ${{ runner.os }}-gradle-
 
       - name: Prepare Web Assets for Mobile
         run: |
@@ -76,8 +76,8 @@ jobs:
                    service-worker.js register-sw.js pwa-update.js \
                    capacitor-bridge.js umami-loader.js track.js icon.png icon-192.png \
                    icon-512.png splash.png; do
-            if [ -f "\$f" ]; then
-              cp "\$f" mobile-app/www/
+            if [ -f "$f" ]; then
+              cp "$f" mobile-app/www/
             fi
           done
           if [ -f capacitor.config.json ]; then
@@ -92,36 +92,22 @@ jobs:
       - name: Validate Web Assets
         run: |
           REQUIRED_FILES="index.html index.js style.css capacitor-bridge.js"
-          for file in \$REQUIRED_FILES; do
-            if [ ! -f "mobile-app/www/\$file" ]; then
-              echo "ERROR: Missing required file: \$file"
+          for file in $REQUIRED_FILES; do
+            if [ ! -f "mobile-app/www/$file" ]; then
+              echo "ERROR: Missing required file: $file"
               exit 1
             fi
           done
           echo "All required web assets present."
 
-      - name: Install Capacitor core and CLI
+      - name: Install deps and create Android platform
         working-directory: ./mobile-app
         run: |
-          npm install @capacitor/core@^6 @capacitor/cli@^6
-
-      - name: Install Capacitor plugins
-        working-directory: ./mobile-app
-        run: |
-          npm install \
-            @capacitor/app@^6 \
-            @capacitor/android@^6 \
-            @capacitor/haptics@^6 \
-            @capacitor/status-bar@^6 \
-            @capacitor/splash-screen@^6 \
-            @capacitor/screen-orientation@^6 \
-            @capacitor/device@^6 \
-            @capacitor/share@^6 \
-            @capacitor-community/keep-awake@^4.0.0
-
-      - name: Ensure capacitor.config.json
-        working-directory: ./mobile-app
-        run: |
+          npm install
+          npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/app@^6 @capacitor/android@^6 \
+            @capacitor/haptics@^6 @capacitor/status-bar@^6 @capacitor/splash-screen@^6 \
+            @capacitor/screen-orientation@^6 @capacitor/device@^6 @capacitor-community/keep-awake@^4.0.0 \
+            @capacitor/share@^6
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             cat > capacitor.config.json <<'EOF'
           {
@@ -147,10 +133,6 @@ jobs:
           }
           EOF
           fi
-
-      - name: Add Android platform
-        working-directory: ./mobile-app
-        run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
@@ -159,13 +141,13 @@ jobs:
         shell: bash
         working-directory: ./mobile-app
         run: |
-          VERSION="\${GITHUB_REF_NAME#mobile-v}"
-          if [ -z "$VERSION" ] || [ "$VERSION" = "\$GITHUB_REF_NAME" ]; then
+          VERSION="${GITHUB_REF_NAME#mobile-v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
             VERSION="0.0.0"
           fi
-          CODE="\${{ github.run_number }}"
+          CODE="${{ github.run_number }}"
           ANDROID_GRADLE="android/app/build.gradle"
-          if [ -f "\$ANDROID_GRADLE" ]; then
+          if [ -f "$ANDROID_GRADLE" ]; then
             sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" "$ANDROID_GRADLE"
             sed -i "s/versionCode [0-9]*/versionCode $CODE/" "$ANDROID_GRADLE"
           fi
@@ -178,7 +160,7 @@ jobs:
       - name: Decode keystore
         if: success() && env.HAS_ANDROID_KEYSTORE == 'true'
         run: |
-          echo "\${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > mobile-app/android/app/snake-release.jks
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > mobile-app/android/app/snake-release.jks
 
       - name: Build Android release signed
         if: success() && env.HAS_ANDROID_KEYSTORE == 'true'
@@ -186,10 +168,10 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease \
-            -Pandroid.injected.signing.store.file=\$PWD/app/snake-release.jks \
-            -Pandroid.injected.signing.store.password=\${{ secrets.ANDROID_KEYSTORE_PASSWORD }} \
-            -Pandroid.injected.signing.key.alias=\${{ secrets.ANDROID_KEY_ALIAS }} \
-            -Pandroid.injected.signing.key.password=\${{ secrets.ANDROID_KEY_PASSWORD }}
+            -Pandroid.injected.signing.store.file=$PWD/app/snake-release.jks \
+            -Pandroid.injected.signing.store.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }} \
+            -Pandroid.injected.signing.key.alias=${{ secrets.ANDROID_KEY_ALIAS }} \
+            -Pandroid.injected.signing.key.password=${{ secrets.ANDROID_KEY_PASSWORD }}
 
       - name: Build Android debug
         if: success() && env.HAS_ANDROID_KEYSTORE != 'true'
@@ -234,7 +216,7 @@ jobs:
           path: mobile-app/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('mobile-app/package-lock.json') }}
           restore-keys: |
-            \${{ runner.os }}-node-
+            ${{ runner.os }}-node-
 
       - name: Prepare Web Assets for Mobile
         run: |
@@ -244,8 +226,8 @@ jobs:
                    service-worker.js register-sw.js pwa-update.js \
                    capacitor-bridge.js umami-loader.js track.js icon.png icon-192.png \
                    icon-512.png splash.png; do
-            if [ -f "\$f" ]; then
-              cp "\$f" mobile-app/www/
+            if [ -f "$f" ]; then
+              cp "$f" mobile-app/www/
             fi
           done
           if [ -f capacitor.config.json ]; then
@@ -260,9 +242,9 @@ jobs:
       - name: Validate Web Assets
         run: |
           REQUIRED_FILES="index.html index.js style.css capacitor-bridge.js"
-          for file in \$REQUIRED_FILES; do
-            if [ ! -f "mobile-app/www/\$file" ]; then
-              echo "ERROR: Missing required file: \$file"
+          for file in $REQUIRED_FILES; do
+            if [ ! -f "mobile-app/www/$file" ]; then
+              echo "ERROR: Missing required file: $file"
               exit 1
             fi
           done
@@ -281,30 +263,16 @@ jobs:
           path: mobile-app/ios/App/Pods
           key: ${{ runner.os }}-pods-${{ hashFiles('mobile-app/ios/App/Podfile.lock') }}
           restore-keys: |
-            \${{ runner.os }}-pods-
+            ${{ runner.os }}-pods-
 
-      - name: Install Capacitor core and CLI
+      - name: Install deps and create iOS platform
         working-directory: ./mobile-app
         run: |
-          npm install @capacitor/core@^6 @capacitor/cli@^6
-
-      - name: Install Capacitor plugins
-        working-directory: ./mobile-app
-        run: |
-          npm install \
-            @capacitor/app@^6 \
-            @capacitor/ios@^6 \
-            @capacitor/haptics@^6 \
-            @capacitor/status-bar@^6 \
-            @capacitor/splash-screen@^6 \
-            @capacitor/screen-orientation@^6 \
-            @capacitor/device@^6 \
-            @capacitor/share@^6 \
-            @capacitor-community/keep-awake@^4.0.0
-
-      - name: Ensure capacitor.config.json
-        working-directory: ./mobile-app
-        run: |
+          npm install
+          npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/app@^6 @capacitor/ios@^6 \
+            @capacitor/haptics@^6 @capacitor/status-bar@^6 @capacitor/splash-screen@^6 \
+            @capacitor/screen-orientation@^6 @capacitor/device@^6 @capacitor-community/keep-awake@^4.0.0 \
+            @capacitor/share@^6
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             cat > capacitor.config.json <<'EOF'
           {
@@ -329,10 +297,6 @@ jobs:
           }
           EOF
           fi
-
-      - name: Add iOS platform
-        working-directory: ./mobile-app
-        run: |
           if [ ! -d "ios" ]; then
             npx cap add ios
           fi
@@ -341,13 +305,13 @@ jobs:
         shell: bash
         working-directory: ./mobile-app
         run: |
-          VERSION="\${GITHUB_REF_NAME#mobile-v}"
-          if [ -z "$VERSION" ] || [ "$VERSION" = "\$GITHUB_REF_NAME" ]; then
+          VERSION="${GITHUB_REF_NAME#mobile-v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
             VERSION="0.0.0"
           fi
-          CODE="\${{ github.run_number }}"
+          CODE="${{ github.run_number }}"
           IOS_PROJECT="ios/App/App.xcodeproj/project.pbxproj"
-          if [ -f "\$IOS_PROJECT" ]; then
+          if [ -f "$IOS_PROJECT" ]; then
             sed -i '' "s/MARKETING_VERSION = .*;/MARKETING_VERSION = $VERSION;/g" "$IOS_PROJECT"
             sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $CODE;/g" "$IOS_PROJECT"
           fi
@@ -365,7 +329,7 @@ jobs:
           else
             TARGET_ARG="-project App/App.xcodeproj"
           fi
-          xcodebuild \$TARGET_ARG \
+          xcodebuild $TARGET_ARG \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
@@ -388,7 +352,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: build-ios
-          path: mobile-app/out/snake-ios-unchecked.ipa
+          path: mobile-app/out/snake-ios-unsigned.ipa
           if-no-files-found: ignore
 
   release-mobile:
@@ -411,4 +375,4 @@ jobs:
           files: dist/*
           generate_release_notes: true
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
